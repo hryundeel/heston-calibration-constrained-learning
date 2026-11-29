@@ -97,7 +97,7 @@ Each of 2.1–2.6 ends in a decision record. Task 2.7 assembles them into the pr
 | 2.2 | Definition of fairness between architectures (equal size, compute or tuning effort) and what each one claims | `docs` | ✅ |
 | 2.3 | Metric set with one designated primary metric | `docs` | ⬜ |
 | 2.4 | Classical baseline, and the tuning it is entitled to before the comparison stops being fair | `docs` | ⬜ |
-| 2.5 | Data-splitting rule, and what counts as leakage | `docs` | ⬜ |
+| 2.5 | Data-splitting rule, and what counts as leakage | `docs` | ✅ |
 | 2.6 | Seed count, and the threshold that separates a real effect from noise | `docs` | ⬜ |
 | 2.7 | Written protocol that another person could execute unaided (`docs/protocol.md`) | `docs` | ⬜ |
 

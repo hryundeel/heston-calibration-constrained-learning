@@ -11,3 +11,4 @@ When to write a record is set out in the [README](../../README.md#recording-deci
 | [0003](0003-architecture-set.md) | Compare an MLP, a CNN and a set encoder | Accepted | 2.1 |
 | [0004](0004-fairness-and-model-sizes.md) | Match parameter counts at three model sizes | Accepted | 2.2 |
 | [0005](0005-comparison-space.md) | Train on vega-normalised price errors, report implied-volatility errors | Accepted | 4.3 |
+| [0006](0006-temporal-split.md) | Split in time, with both stress periods in the test set | Accepted | 2.5 |
