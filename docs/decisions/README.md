@@ -16,3 +16,4 @@ When to write a record is set out in the [README](../../README.md#recording-deci
 | [0008](0008-metrics.md) | Implied-volatility RMSE on the test period is the primary metric | Accepted | 2.3 |
 | [0009](0009-classical-baseline.md) | Levenberg–Marquardt from five fixed starts, on the same objective | Accepted | 2.4 |
 | [0010](0010-seeds-and-noise.md) | Five seeds, and a difference counts only if it is both clear and large enough | Accepted | 2.6 |
+| [0011](0011-pricing-method.md) | Price with the COS method to within 0.01 volatility points | Accepted | 4.1 |
