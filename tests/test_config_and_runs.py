@@ -96,24 +96,32 @@ def repo(tmp_path):
     return tmp_path
 
 
-def test_clean_main_is_reportable(repo):
+def test_clean_main_before_preregistration_is_not_reportable(repo):
     state = git_state(repo)
-    assert state.branch == "main" and state.clean and state.reportable
+    assert state.branch == "main" and state.clean and not state.preregistered
+    assert not state.reportable
     assert len(state.commit) == 40
 
 
+def test_clean_main_after_preregistration_is_reportable(repo):
+    git(repo, "tag", "phase-2")
+    assert git_state(repo).reportable
+
+
 def test_dirty_tree_is_not_reportable(repo):
+    git(repo, "tag", "phase-2")
     (repo / "f.txt").write_text("changed")
     assert not git_state(repo).reportable
 
 
 def test_other_branch_is_not_reportable(repo):
+    git(repo, "tag", "phase-2")
     git(repo, "switch", "-q", "-c", "feat/x")
     assert not git_state(repo).reportable
 
 
 def test_record_round_trips_through_the_store(tmp_path):
-    state = GitState(commit="a" * 40, branch="main", clean=True)
+    state = GitState(commit="a" * 40, branch="main", clean=True, preregistered=True)
     record = new_record(config(), state)
     assert record.reportable
     record.finish({"iv_rmse": 0.012}, checkpoint="model.pt")
