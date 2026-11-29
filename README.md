@@ -81,7 +81,7 @@ Notes go in `docs/notes/`. BibTeX entries go in `thesis/bibliography.bib`.
 |---|---|---|---|
 | 1.1 | Working notes on the Heston model and its pricing | `docs` | ⬜ |
 | 1.2 | Documented account of where Heston fails to match real markets, which is the gap the market-data term is meant to close | `docs` | ⬜ |
-| 1.3 | Justification for synthetic training data, and for rejecting the two alternatives | `docs` | ⬜ |
+| 1.3 | Justification for synthetic training data, and for rejecting the two alternatives | `docs` | ✅ |
 | 1.4 | Position against existing neural calibration work, with the closest precedent identified | `docs` | ⬜ |
 | 1.5 | Annotated bibliography feeding Chapters 1 and 2 | `docs` | ⬜ |
 
