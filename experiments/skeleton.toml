@@ -1,0 +1,16 @@
+# Skeleton run (task 3.4): placeholder pricer and placeholder market data.
+# uv run python -m hcl.train --config experiments/skeleton.toml --lam 0 --lam 0.5
+family = "mlp"
+size = "s"
+lam = 0.0
+seed = 0
+steps = 30
+batch_size = 16
+lr = 3e-3
+quotes_per_surface = 50
+vega_floor = 1.0
+
+[periods]
+train = ["2010-01-04", "2018-12-31"]
+val = ["2019-01-02", "2019-12-31"]
+test = ["2020-01-02", "2023-12-29"]
