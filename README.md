@@ -36,10 +36,10 @@ These tables are the current plan. They differ from the [original](docs/thesis-p
 | Phase | Outcome | Status |
 |---|---|---|
 | [0 · Project setup](#phase-0--project-setup) | Workflow, tooling, CI and the thesis source in place | ✅ `phase-0` |
-| [1 · Domain and literature](#phase-1--domain-and-literature) | Command of Heston, its failures, and prior work | ⬜ |
-| [2 · Experimental design](#phase-2--experimental-design) | Protocol frozen before any run | ⬜ |
-| [3 · System design](#phase-3--system-design) | Skeleton runs end to end on placeholders | ⬜ |
-| [4 · Technical specification](#phase-4--technical-specification) | Every formula fixed; Chapter 2 drafted | ⬜ |
+| [1 · Domain and literature](#phase-1--domain-and-literature) | Command of Heston, its failures, and prior work | 🟡 |
+| [2 · Experimental design](#phase-2--experimental-design) | Protocol frozen before any run | 🟡 |
+| [3 · System design](#phase-3--system-design) | Skeleton runs end to end on placeholders | ✅ `phase-3` |
+| [4 · Technical specification](#phase-4--technical-specification) | Every formula fixed; Chapter 2 drafted | 🟡 |
 | [5 · Validation design](#phase-5--validation-design) | Test suite written before the code | ⬜ |
 | [6 · Implementation](#phase-6--implementation) | All tests pass; full grid run and logged | ⬜ |
 | [7 · Analysis](#phase-7--analysis) | Effects measured against noise; results drafted | ⬜ |
@@ -113,6 +113,19 @@ Each of 2.1–2.6 ends in a decision record. Task 2.7 assembles them into the pr
 | 3.4 | Skeleton pipeline running end to end on placeholders | `feat` | ✅ |
 
 **Checkpoint `phase-3`:** the skeleton runs end to end from `main`, and the objective variant is a single switch.
+
+> **Closed 2026-11-29.**
+>
+> - **Delivered:**
+>   - the system design (`docs/system-design.md`), with the package layout, one-way module dependencies and the typed interfaces the Phase 5 tests target;
+>   - the `hcl` package with one `Calibrator` interface for the MLP, CNN and set encoder at the sizes of record 0004;
+>   - TOML run configurations and run records tying every metric to a commit, a configuration and a seed. Records are reportable only from a clean `main` after the `phase-2` tag exists;
+>   - the skeleton: `uv run python -m hcl.train --config experiments/skeleton.toml --lam 0 --lam 0.5` trains, evaluates and writes two records that differ only in `lam`.
+> - **Checked from `main`** at `ab57f29`: both records were written, they differ only in `lam`, and both are marked exploratory because the protocol is not frozen yet.
+> - **Decision records accepted during the phase:** none of its own. Records 0003–0005 (tasks 2.1, 2.2 and 4.3) were accepted the same day and shaped the design.
+> - **Carried forward:**
+>   - placeholders to replace: the pricer (6.1), the parameter prior and real-day quote layouts (6.2), and the quote-to-grid rule and market data (6.3);
+>   - the classical baseline (6.4) is not part of the skeleton.
 
 ### Phase 4 — Technical specification
 
