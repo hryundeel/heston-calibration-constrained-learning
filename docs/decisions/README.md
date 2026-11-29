@@ -15,3 +15,4 @@ When to write a record is set out in the [README](../../README.md#recording-deci
 | [0007](0007-synthetic-training-data.md) | Train on synthetic labels and bring market data in through the objective | Accepted | 1.3 |
 | [0008](0008-metrics.md) | Implied-volatility RMSE on the test period is the primary metric | Accepted | 2.3 |
 | [0009](0009-classical-baseline.md) | Levenberg–Marquardt from five fixed starts, on the same objective | Accepted | 2.4 |
+| [0010](0010-seeds-and-noise.md) | Five seeds, and a difference counts only if it is both clear and large enough | Accepted | 2.6 |
