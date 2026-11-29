@@ -19,8 +19,9 @@ repos:
         entry: uv run ruff check --fix
         language: system
         types: [python]
+      # Markdown too: ruff formats Python code blocks in .md files, and CI checks them.
       - id: ruff-format
         name: ruff format
         entry: uv run ruff format
         language: system
-        types: [python]
+        types_or: [python, markdown]
