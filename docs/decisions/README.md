@@ -9,3 +9,4 @@ When to write a record is set out in the [README](../../README.md#recording-deci
 | [0001](0001-research-plan-changes.md) | Fill the gaps in the original research plan | Accepted | none |
 | [0002](0002-merge-introduction-and-background.md) | Merge the Introduction and Background into one chapter | Accepted | none |
 | [0003](0003-architecture-set.md) | Compare an MLP, a CNN and a set encoder | Accepted | 2.1 |
+| [0004](0004-fairness-and-model-sizes.md) | Match parameter counts at three model sizes | Accepted | 2.2 |
