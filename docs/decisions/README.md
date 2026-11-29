@@ -13,3 +13,4 @@ When to write a record is set out in the [README](../../README.md#recording-deci
 | [0005](0005-comparison-space.md) | Train on vega-normalised price errors, report implied-volatility errors | Accepted | 4.3 |
 | [0006](0006-temporal-split.md) | Split in time, with both stress periods in the test set | Accepted | 2.5 |
 | [0007](0007-synthetic-training-data.md) | Train on synthetic labels and bring market data in through the objective | Accepted | 1.3 |
+| [0008](0008-metrics.md) | Implied-volatility RMSE on the test period is the primary metric | Accepted | 2.3 |
