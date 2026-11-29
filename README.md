@@ -136,7 +136,7 @@ Each of 4.1–4.4 ends in a decision record. Task 4.5 turns them into Chapter 2.
 | 4.1 | Pricing method and its accuracy target | `docs` | ✅ |
 | 4.2 | Cost of using the pricer inside training | `docs` | ⬜ |
 | 4.3 | Space the market comparison is made in (prices or implied volatilities), and its consequences | `docs` | ✅ |
-| 4.4 | Weighting of the two objective terms, and the sensitivity analysis that will show the conclusion does not hinge on it | `docs` | ⬜ |
+| 4.4 | Weighting of the two objective terms, and the sensitivity analysis that will show the conclusion does not hinge on it | `docs` | ✅ |
 | 4.5 | Full specification with every formula, which is the Chapter 2 draft | `thesis` | ⬜ |
 
 **Checkpoint `phase-4`:** the specification is complete and Chapter 2 is drafted.
