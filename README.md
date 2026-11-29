@@ -93,7 +93,7 @@ Each of 2.1–2.6 ends in a decision record. Task 2.7 assembles them into the pr
 
 | ID | Deliverable | Type | Status |
 |---|---|---|---|
-| 2.1 | Architecture set, chosen and justified | `docs` | ⬜ |
+| 2.1 | Architecture set, chosen and justified | `docs` | ✅ |
 | 2.2 | Definition of fairness between architectures (equal size, compute or tuning effort) and what each one claims | `docs` | ⬜ |
 | 2.3 | Metric set with one designated primary metric | `docs` | ⬜ |
 | 2.4 | Classical baseline, and the tuning it is entitled to before the comparison stops being fair | `docs` | ⬜ |
