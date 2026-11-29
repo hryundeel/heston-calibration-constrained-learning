@@ -40,6 +40,21 @@
 \newcommand{\specialcell}[2][c]{%
   \begin{tabular}[#1]{@{}c@{}}#2\end{tabular}}
 
+% Outline placeholders. Each \hint{...} stands where a paragraph of text will go:
+% delete the whole \hint{...} and write the paragraph in its place. Hints print in
+% grey so any left over are easy to spot in the PDF.
+\usepackage[textsize=footnotesize]{todonotes}
+\newcommand{\hint}[1]{{\color{gray!75!black}\textit{#1}}\par}
+% \plannedfigure{label}{short title}{what it shows and where it comes from}
+\newcommand{\plannedfigure}[3]{%
+  \begin{figure}[htbp]
+    \centering
+    \missingfigure[figwidth=0.8\textwidth, figheight=4cm]{#2}
+    \caption{#2}
+    \label{#1}
+  \end{figure}
+  \hint{\textbf{Figure~\ref{#1}.} #3}}
+
 \author{Oleksandr Shevtsov}
 \shortauthor{O. Shevtsov}
 
@@ -85,9 +100,11 @@
 %\listoffigures
 %\listoftables
 
-\include{chapter1}
-\include{chapter2}
-\include{chapter3}
+\include{introduction}
+\include{background}
+\include{foundations}
+\include{experiment}
+\include{conclusions}
 
 \bibliographystyle{plain}
 \bibliography{bibliography}

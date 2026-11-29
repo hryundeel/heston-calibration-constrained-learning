@@ -1,0 +1,124 @@
+% Chapter: Experiment (README task 8.2, assembled from 2.7, Phase 5 and Phase 7).
+% Every number here comes from a logged run on a commit on main.
+% Each \hint{...} marks a paragraph: delete it and write the paragraph in its place.
+
+\chapter{Experiment}
+\label{cha:experiment}
+
+\hint{Opening paragraph: what this chapter shows, in order: the design and data, evidence that the implementation is correct, the results for each sub-question, the cost against the classical method, and the threats to validity.}
+
+% ---------------------------------------------------------------------------
+\section{Design}
+\label{sec:ex-design}
+
+\hint{Summarise the protocol (\texttt{docs/protocol.md}, frozen at the \texttt{phase-2} tag): the grid of three architectures, two objectives and $N$ seeds, the fixed budget per run, and what was decided before any result existed. List any deviations from the protocol here; they also appear in Section~\ref{sec:ex-threats}.}
+
+\begin{table}[htbp]
+  \centering
+  \caption{The experimental grid}
+  \label{tab:ex-grid}
+  \begin{tabular}{llll}
+    \toprule
+    Architecture & Objective & Seeds & Parameters \\
+    \midrule
+    Family A & parameter loss            & -- & -- \\
+    Family A & with market-data term     & -- & -- \\
+    Family B & parameter loss            & -- & -- \\
+    Family B & with market-data term     & -- & -- \\
+    Family C & parameter loss            & -- & -- \\
+    Family C & with market-data term     & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\hint{Table~\ref{tab:ex-grid}: replace the family names and fill seeds and parameter counts from the run log.}
+
+% ---------------------------------------------------------------------------
+\section{Data}
+\label{sec:ex-data}
+
+\hint{The market data: source (optionsDX end-of-day SPX quotes), period, and the interest-rate data if used. Why SPX: European exercise, cash settlement, liquidity.}
+
+\hint{The cleaning filters, each with its threshold and the reason for it: maturity range, moneyness range, bid and ask present, relative spread, implied-volatility bounds, out-of-the-money selection. Give how many quotes each filter removes.}
+
+\hint{Coverage after cleaning: number of dates, quotes per surface, share of grid points observed, and known gaps in the source. Then the split into training, validation and test periods, with dates.}
+
+\plannedfigure{fig:ex-split}{Market data over time and the split}{Time series of at-the-money 30-day implied volatility over the whole period, with the training, validation and test periods shaded. Shows which market regimes each period contains.}
+
+\hint{The synthetic data actually generated: size, parameter ranges, and a check that the synthetic surfaces cover the range of real ones.}
+
+% ---------------------------------------------------------------------------
+\section{Evidence of correctness}
+\label{sec:ex-correctness}
+
+\hint{Short introduction: the test suite was written before the implementation (Phase 5), and each entry in the failure catalogue (\texttt{docs/failure-catalogue.md}) maps to a test or an accepted risk.}
+
+\hint{Pricer: agreement with reference prices and with an independent implementation, convergence in the number of terms, and gradients against finite differences (task 5.2).}
+
+\plannedfigure{fig:ex-pricer-accuracy}{Pricer error against a reference}{Absolute price error against the number of cosine terms, for a few maturities, on log scale, with the accuracy target as a horizontal line.}
+
+\hint{Round trip: parameters $\to$ surface $\to$ recalibration $\to$ parameters recovered, for the classical calibrator and for the networks on synthetic data (task 5.3).}
+
+\hint{Clean split: the test that proves no test-period surface, or a near-duplicate of one, reaches training (task 5.4).}
+
+% ---------------------------------------------------------------------------
+\section{Results}
+\label{sec:ex-results}
+
+\hint{Opening paragraph: how results are reported. Every comparison shows run-to-run variation over seeds, and differences inside the noise threshold of Section~\ref{sec:fd-measurement} are reported as such.}
+
+\subsection{Objective, architecture and their interaction}
+\label{sec:ex-main}
+
+\hint{The main result (7.1): the primary metric on the market test period for all six cells, with seed spread. State the effect of the objective, the effect of the architecture and the interaction, each against the noise threshold. Answer the research question directly.}
+
+\plannedfigure{fig:ex-main}{Primary metric for each architecture and objective}{Grouped dot or box plot: architectures on the x-axis, the two objectives side by side, one point per seed. Makes both main effects and the interaction visible at a glance.}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Primary and secondary metrics on the market test period}
+  \label{tab:ex-main}
+  \begin{tabular}{llccc}
+    \toprule
+    Architecture & Objective & Primary metric & IV error & Synthetic parameter error \\
+    \midrule
+    -- & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\hint{Table~\ref{tab:ex-main}: mean and spread over seeds for each cell; fill from the analysis script, never by hand.}
+
+\subsection{Where on the surface the difference appears}
+
+\hint{Break the error down by maturity and moneyness for the best configuration of each objective. Connect to Section~\ref{sec:bg-heston-limits}: does the market-data term help where Heston misfits most?}
+
+\plannedfigure{fig:ex-error-maps}{Error over the surface, with and without the market-data term}{Two heatmaps over moneyness $\times$ maturity of the implied-volatility error on the test period, and their difference.}
+
+\subsection{Sensitivity to the weighting}
+\label{sec:ex-sensitivity}
+
+\hint{Results of the sensitivity analysis designed in decision record 4.4 (7.3): does the conclusion of Section~\ref{sec:ex-main} hold across the range of weights?}
+
+\plannedfigure{fig:ex-sensitivity}{Primary metric against the weight of the market-data term}{One line per architecture with a seed band, weight on a log axis, the chosen weight marked.}
+
+\subsection{Mismatch correction or smoothing}
+\label{sec:ex-cause}
+
+\hint{The cause analysis (7.4): evidence on whether the market-data term corrects the gap between Heston and real surfaces or acts as generic smoothing. Describe the control used, then the result.}
+
+\hint{Follow-up experiments (7.5), if any, each with the question it resolves and its answer.}
+
+% ---------------------------------------------------------------------------
+\section{Cost against the classical method}
+\label{sec:ex-cost}
+
+\hint{Accuracy and speed against the classical baseline (7.2): error on the same test surfaces, time per surface, hardware, and how timing was measured. Say where the networks win, where the optimizer wins, and how stable each is over consecutive days.}
+
+\plannedfigure{fig:ex-accuracy-speed}{Accuracy against time per surface}{Scatter with time per surface on a log x-axis and the primary metric on the y-axis; one marker per configuration with seed spread, and the classical optimizer.}
+
+% ---------------------------------------------------------------------------
+\section{Threats to validity}
+\label{sec:ex-threats}
+
+\hint{From task 7.6, grouped as internal (implementation errors, tuning imbalance, leakage), construct (does the primary metric measure what matters), and external (one model, one market, one period). For each threat, what was done about it. Include every deviation from the protocol.}
