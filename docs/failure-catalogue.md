@@ -8,12 +8,12 @@ Each entry gives the failure, why it would look plausible, and how it is caught.
 
 | ID | Failure | Why it would look plausible | Caught by |
 |---|---|---|---|
-| P1 | The characteristic function jumps to another branch of the complex logarithm at long maturities | Prices stay positive and smooth for most inputs; only some long-dated prices are wrong | 5.2 `test_pricer.py`: agreement with QuantLib up to 365 days, no NaN or jumps across maturities *(planned)* |
-| P2 | The COS truncation interval is too narrow, cutting off tail mass | Near-the-money prices stay accurate; only wing prices are biased | 5.2: agreement with QuantLib across log-moneyness ln 0.8 to ln 1.2 *(planned)* |
-| P3 | Too few cosine terms | Errors are small and smooth, so they look like model misfit | 5.2: implied-volatility error below 0.01 vol points with the chosen N *(planned)* |
-| P4 | Pricing in `float32` instead of `float64` | Prices agree to several digits; implied volatilities of cheap options drift | 5.2: dtype check, and the QuantLib comparison on cheap quotes *(planned)* |
-| P5 | Gradients of prices with respect to parameters are wrong (for example a detached tensor) | Training still reduces the loss through other paths | 5.2: autograd against finite differences *(planned)*; `test_black_vega_matches_autograd` for Black |
-| P6 | Calls and puts swapped, or put prices off by the parity term | Out-of-the-money selection hides half the quotes | `test_black_satisfies_put_call_parity`; 5.2 parity for the Heston pricer *(planned)* |
+| P1 | The characteristic function jumps to another branch of the complex logarithm at long maturities | Prices stay positive and smooth for most inputs; only some long-dated prices are wrong | `test_agrees_with_quantlib_to_a_hundredth_of_a_volatility_point` (up to 365 days), `test_characteristic_function_is_a_martingale_characteristic_function` |
+| P2 | The COS truncation interval is too narrow, cutting off tail mass | Near-the-money prices stay accurate; only wing prices are biased | `test_agrees_with_quantlib_to_a_hundredth_of_a_volatility_point` (log-moneyness ln 0.8 to ln 1.2); record 0014 |
+| P3 | Too few cosine terms | Errors are small and smooth, so they look like model misfit | `test_agrees_with_quantlib_to_a_hundredth_of_a_volatility_point`, `test_number_of_terms_is_a_power_of_two` |
+| P4 | Pricing in `float32` instead of `float64` | Prices agree to several digits; implied volatilities of cheap options drift | `test_prices_are_float64_with_one_price_per_quote`, and the QuantLib comparison down to one-tick quotes |
+| P5 | Gradients of prices with respect to parameters are wrong (for example a detached tensor) | Training still reduces the loss through other paths | `test_gradients_match_finite_differences`; `test_black_vega_matches_autograd` for Black |
+| P6 | Calls and puts swapped, or put prices off by the parity term | Out-of-the-money selection hides half the quotes | `test_black_satisfies_put_call_parity`, `test_put_call_parity_holds` |
 | P7 | Implied-volatility inversion returns a bound instead of failing on prices with no solution | A wall of identical volatilities looks like a flat wing | `test_implied_vol_inverts_black_exactly`; cleaning drops volatilities outside the range (`test_cleaning_recovers_forward_discount_and_smile`) |
 
 ## Market data

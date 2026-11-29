@@ -16,6 +16,7 @@ When to write a record is set out in the [README](../../README.md#recording-deci
 | [0008](0008-metrics.md) | Implied-volatility RMSE on the test period is the primary metric | Accepted | 2.3 |
 | [0009](0009-classical-baseline.md) | Levenberg–Marquardt from five fixed starts, on the same objective | Accepted | 2.4 |
 | [0010](0010-seeds-and-noise.md) | Five seeds, and a difference counts only if it is both clear and large enough | Accepted | 2.6 |
-| [0011](0011-pricing-method.md) | Price with the COS method to within 0.01 volatility points | Accepted | 4.1 |
+| [0011](0011-pricing-method.md) | Price with the COS method to within 0.01 volatility points | Superseded by 0014 (truncation) | 4.1 |
 | [0012](0012-objective-weighting.md) | Centre the λ grid on the value that balances the two terms | Accepted | 4.4 |
 | [0013](0013-synthetic-prior.md) | Draw synthetic parameters from bounds set by training-day calibrations | Accepted | 6.2 |
+| [0014](0014-cos-truncation.md) | Widen the COS interval with the fourth cumulant and price calls by parity | Accepted | 6.1 |
