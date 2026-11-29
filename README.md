@@ -174,10 +174,10 @@ Components are listed in dependency order, and each one is validated before the 
 
 | ID | Deliverable | Type | Status |
 |---|---|---|---|
-| 8.1 | Chapter 1: Background | `thesis` | ⬜ |
+| 8.1 | Chapter 1: background sections | `thesis` | ⬜ |
 | 8.2 | Chapter 3: Experiment, assembled from 2.7, Phase 5 and Phase 7 | `thesis` | ⬜ |
 | 8.3 | Chapter 4: Conclusions | `thesis` | ⬜ |
-| 8.4 | Introduction and abstract | `thesis` | ⬜ |
+| 8.4 | Chapter 1: opening sections (problem, goal, contribution), and the abstract | `thesis` | ⬜ |
 | 8.5 | Full revision pass, including supervisor feedback | `thesis` | ⬜ |
 | 8.6 | Final build and submission | `thesis` | ⬜ |
 
@@ -187,8 +187,7 @@ Components are listed in dependency order, and each one is validated before the 
 
 | Chapter | Content | Written in |
 |---|---|---|
-| Introduction | The problem, the question, the contribution | 8.4 |
-| 1. Background | Volatility surfaces, Heston and its limits, why calibration is hard, what has been tried | 8.1, from Phase 1 |
+| 1. Introduction | The problem, the question, the contribution; then the background: volatility surfaces, Heston and its limits, why calibration is hard, what has been tried; the research gap | 8.4 (opening), 8.1 (background, from Phase 1) |
 | 2. Foundations | Pricing and its derivatives, the architectures, the two objectives, how everything is measured | 4.5 |
 | 3. Experiment | Design and data, evidence of correctness, results, cost against the classical method, threats to validity | 8.2, from 2.7, 5.x, 7.6–7.7 |
 | 4. Conclusions | What was found, what it means in practice, where it applies, what is left open | 8.3 |

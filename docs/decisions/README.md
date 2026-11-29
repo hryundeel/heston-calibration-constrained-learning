@@ -7,3 +7,4 @@ When to write a record is set out in the [README](../../README.md#recording-deci
 | # | Decision | Status | Task |
 |---|---|---|---|
 | [0001](0001-research-plan-changes.md) | Fill the gaps in the original research plan | Accepted | none |
+| [0002](0002-merge-introduction-and-background.md) | Merge the Introduction and Background into one chapter | Accepted | none |
