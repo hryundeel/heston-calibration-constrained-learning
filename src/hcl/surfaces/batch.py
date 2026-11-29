@@ -8,7 +8,7 @@ import torch
 from torch import Tensor
 
 from hcl.pricing.params import HestonParams
-from hcl.surfaces.grid import GRID_CHANNELS, N_MATURITY, N_MONEYNESS
+from hcl.surfaces.grid import GRID_CHANNELS, N_MATURITY, N_MONEYNESS, to_grid
 from hcl.surfaces.quotes import QuoteSet
 
 
@@ -56,3 +56,35 @@ def pad_quotes(sets: list[QuoteSet]) -> tuple[Tensor, Tensor]:
         quotes[i, :n] = torch.stack([s.k, s.T, s.iv], dim=-1)
         mask[i, :n] = True
     return quotes, mask
+
+
+def _select(sets: list[QuoteSet], n: int, generator: torch.Generator) -> QuoteSet:
+    """n quotes per surface, drawn with replacement, stacked into shape (B, n)."""
+    picks = [torch.randint(len(s), (n,), generator=generator) for s in sets]
+    fields = ("k", "T", "iv", "price", "vega", "F", "D", "is_call")
+    return QuoteSet(
+        **{
+            f: torch.stack([getattr(s, f)[i] for s, i in zip(sets, picks, strict=True)])
+            for f in fields
+        }
+    )
+
+
+def make_batch(sets: list[QuoteSet], loss_quotes: int, generator: torch.Generator) -> SurfaceBatch:
+    """Both input representations (float32, for the networks) and the loss quotes (float64).
+
+    The market-data term is evaluated at loss_quotes quotes per surface drawn from the
+    observed quotes, never at grid cells (decision record 0005).
+    """
+    grid = torch.stack([to_grid(s) for s in sets]).float()
+    quotes, mask = pad_quotes(sets)
+    params = None
+    if all(s.params is not None for s in sets):
+        params = HestonParams.from_tensor(torch.stack([s.params.as_tensor() for s in sets]))
+    return SurfaceBatch(
+        grid=grid,
+        quotes=quotes.float(),
+        quote_mask=mask,
+        loss_quotes=_select(sets, loss_quotes, generator),
+        params=params,
+    )
