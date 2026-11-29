@@ -1,308 +1,236 @@
 % Background sections of Chapter 1 (README task 8.1, fed by Phase 1 notes 1.1-1.4).
-% Input by introduction.tex after the Contribution section; it has no \chapter of its own.
-% Every \hint{...} is exactly one paragraph: delete it and write that paragraph.
-% Every \plannedequation is one numbered formula: replace the bracketed text.
-% Lines starting with % are notes for you; they never print.
-%
-% Goal: a reader who knows machine learning but not finance can follow the research
-% question. Ideas and results here; full formulas in Foundations. Length: 14-18 pages.
+% Input by introduction.tex. Red [..] markers are values still to be fixed.
 
 % ===========================================================================
-\section{Options and implied volatility}
+\section{Implied volatility surfaces}
 \label{sec:bg-implied-vol}
-% Purpose: the vocabulary used everywhere after. Length: 2-3 pages.
 
-\subsection{European options on the S\&P~500 index}
-\label{sec:bg-options}
+A European call option gives its holder the right to buy an asset at a fixed price $K$, the \emph{strike}, on a fixed date $T$, the \emph{maturity}; a put gives the right to sell. This thesis uses options on the S\&P~500 index (SPX). They can be exercised only at maturity, they are settled in cash, and they are among the most traded options in the world, which makes them the standard test case for calibration~\cite{gatheral2006volatility}.
 
-\hint{What a European call and put are: the right to buy or sell the underlying at strike $K$ on maturity $T$, and their payoffs (Equation~\ref{eq:bg-payoff}).}
+Option prices are rarely quoted as prices. The market converts each price into a single number with Black's formula, the variant of the Black--Scholes formula written in terms of the forward price $F$ of the index for the option's maturity:
+\begin{equation}
+  C = D\,\bigl[F\,N(d_1) - K\,N(d_2)\bigr], \qquad
+  d_{1,2} = \frac{\ln(F/K) \pm \tfrac12 \sigma^2 T}{\sigma\sqrt{T}},
+  \label{eq:bg-black}
+\end{equation}
+where $C$ is the call price, $D$ the discount factor to $T$, $N$ the standard normal distribution function and $\sigma$ the volatility. The formula assumes that the index moves with a constant volatility. That assumption is known to be false; the formula is used because the price increases strictly with $\sigma$, so every market price corresponds to exactly one value of $\sigma$ (Figure~\ref{fig:bg-iv}). That value is the \emph{implied volatility}. It is easier to compare than a price: an implied volatility of 20\% means roughly the same thing at any strike and maturity, whereas prices differ by orders of magnitude.
 
-\plannedequation{eq:bg-payoff}{call and put payoffs at maturity in terms of $S_T$ and $K$}
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=2.2cm, y=1.6cm]
+    \draw[->] (0,0) -- (3.2,0) node[below left, font=\footnotesize] {volatility $\sigma$};
+    \draw[->] (0,0) -- (0,2.4) node[above, font=\footnotesize] {option price};
+    \draw[thick, blue!60!black, domain=0.05:3.0, smooth, samples=60] plot (\x, {2.2*(1-exp(-0.75*\x))});
+    \node[font=\footnotesize, blue!60!black, anchor=south west] at (2.15,2.0) {Black's formula};
+    \pgfmathsetmacro{\s}{1.3}
+    \pgfmathsetmacro{\p}{2.2*(1-exp(-0.75*1.3))}
+    \draw[dashed] (0,\p) node[left, font=\footnotesize] {market price} -- (\s,\p);
+    \draw[dashed, ->] (\s,\p) -- (\s,0) node[below, font=\footnotesize] {implied volatility};
+    \fill (\s,\p) circle (1.5pt);
+  \end{tikzpicture}
+  \caption{Implied volatility. Black's formula gives a price that increases strictly with volatility, so every market price can be read back as exactly one volatility. Schematic, not to scale.}
+  \label{fig:bg-iv}
+\end{figure}
 
-\hint{Why SPX options: the S\&P~500 index options are European and cash-settled, among the most liquid options in the world, and the standard test case in the calibration literature.}
+If the index really moved with a constant volatility, every option would have the same implied volatility. It does not. Plotted against the strike and the maturity, implied volatilities form a curved \emph{surface}. The strike is measured as log-moneyness $k = \ln(K/F)$, its distance from the forward. Two features dominate for SPX (Figure~\ref{fig:bg-smiles}). Options with low strikes have higher implied volatilities than options with high strikes, a pattern called the \emph{skew}, which reflects demand for protection against falls of the index. The skew is steepest at short maturities and flattens as maturity grows. Both features change over time: in calm periods the whole surface is low, while in stressed periods it rises and the skew steepens. Figure~\ref{fig:bg-surface} shows a complete surface on one day.
 
-\subsection{Implied volatility}
-\label{sec:bg-iv}
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=3.2cm, y=0.16cm]
+    \draw[->] (-1,10) -- (0.85,10) node[below left, font=\footnotesize] {log-moneyness $k$};
+    \draw[->] (-1,10) -- (-1,36) node[above, font=\footnotesize] {implied volatility (\%)};
+    \draw[gray, densely dotted] (0,10) -- (0,34) node[above, font=\scriptsize, black] {$K = F$};
+    \draw[thick, red!70!black, domain=-0.9:0.7, smooth, samples=60] plot (\x, {17 - 12*\x + 9*\x*\x});
+    \draw[thick, blue!60!black, domain=-0.9:0.7, smooth, samples=60] plot (\x, {18 - 5*\x + 2.5*\x*\x});
+    \node[font=\footnotesize, red!70!black, anchor=west] at (0.72,13.0) {short maturity};
+    \node[font=\footnotesize, blue!60!black, anchor=west] at (0.72,15.9) {long maturity};
+  \end{tikzpicture}
+  \caption{The skew, schematically. Implied volatility is higher for low strikes than for high ones, and the slope is steeper at short maturities than at long ones.}
+  \label{fig:bg-smiles}
+\end{figure}
 
-\hint{The Black--Scholes model, written on the forward as Black's formula (Equation~\ref{eq:bg-black}): one volatility number turns a forward, a strike, a maturity and a discount factor into a price.}
+\plannedfigure{fig:bg-surface}{SPX implied volatility surface on one day}{Produced from the cleaned market data: implied volatility over log-moneyness and maturity for one SPX trading day.}
 
-\plannedequation{eq:bg-black}{Black's call price in terms of $F$, $K$, $T$, discount factor and $\sigma$}
-
-\hint{Definition of implied volatility: the $\sigma$ that makes Black's formula match the market price. It exists and is unique because the price increases strictly with $\sigma$. Here Black--Scholes is a quoting convention, not a model anyone believes.}
-
-\hint{Why this thesis works with implied volatilities rather than prices: they are comparable across strikes and maturities, and errors in them have a direct market meaning. Point to Chapter~\ref{cha:foundations}, where the comparison space is fixed (task 4.3).}
-
-\subsection{The implied volatility surface}
-\label{sec:bg-surface}
-
-\hint{Definition of the surface: implied volatility as a function of log-moneyness and maturity (Equation~\ref{eq:bg-logmoneyness}). Explain why moneyness is measured against the forward, not the spot.}
-
-\plannedequation{eq:bg-logmoneyness}{log-moneyness $k = \ln(K/F)$}
-
-\hint{The skew: for SPX, implied volatility is higher for low strikes than for high ones. Describe it on Figure~\ref{fig:bg-surface} and give the usual explanation (demand for downside protection, negative correlation between returns and volatility).}
-
-\plannedfigure{fig:bg-surface}{SPX implied volatility surface on one date}{3D surface or heatmap over moneyness $\times$ maturity for one SPX date, from the cleaned market data. Produced by a script in \texttt{experiments/} once the data pipeline exists.}
-
-\hint{The term structure: how at-the-money volatility changes with maturity, and how the skew flattens as maturity grows. Read both off Figure~\ref{fig:bg-smiles}.}
-
-\plannedfigure{fig:bg-smiles}{Smiles and at-the-money term structure}{Left: smiles at three maturities. Right: at-the-money implied volatility against maturity. Optionally overlay a calm and a stressed date.}
-
-\hint{How the surface changes between calm and stressed periods: level, skew and term structure (often inverted under stress). Give one or two numbers from your data.}
-
-\subsection{From quotes to a surface}
-\label{sec:bg-quotes}
-
-\hint{What is actually observed: a finite set of quotes with bid and ask prices, noisy and sparse deep out of the money and at very short or long maturities.}
-
-\hint{How a surface is built from them: out-of-the-money options only, the forward and discount factor implied by put--call parity (Equation~\ref{eq:bg-parity}), and filters on liquidity. The rules used here are in Chapter~\ref{cha:experiment}.}
-
-\plannedequation{eq:bg-parity}{put--call parity: $C - P$ equals discount factor times $(F - K)$}
+In practice the surface is assembled from a finite set of noisy quotes. Each quote has a bid and an ask price, and quotes far from the forward or at very short maturities are unreliable. The forward $F$ and the discount factor $D$ are not quoted either. They follow from put--call parity, which holds for European options without any model:
+\begin{equation}
+  C(K) - P(K) = D\,(F - K),
+  \label{eq:bg-parity}
+\end{equation}
+where $P$ is the price of the put with the same strike. A straight-line fit of $C - P$ against $K$ across strikes gives $D$ from the slope and $F$ from the intercept. Using this forward rather than the spot price avoids having to estimate the dividends paid by the companies in the index. The cleaning rules used in this thesis are given in Chapter~\ref{cha:experiment}.
 
 % ===========================================================================
-\section{Stochastic volatility and the Heston model}
+\section{The Heston model}
 \label{sec:bg-heston}
-% Source: docs/notes/heston.md (task 1.1). Length: 3-4 pages.
 
-\subsection{Why stochastic volatility}
-
-\hint{Constant volatility implies a flat surface, which the skew and term structure of Section~\ref{sec:bg-surface} contradict.}
-
-\hint{The two classic remedies, local volatility and stochastic volatility, in a sentence each, and why this thesis uses a stochastic volatility model: few parameters with a clear meaning, and semi-closed-form prices~\cite{gatheral2006volatility}.}
-
-\subsection{The Heston dynamics}
-\label{sec:bg-heston-dynamics}
-
-\hint{Introduce the model~\cite{heston1993closed}: the price and its variance follow two correlated diffusions under the pricing measure (Equations~\ref{eq:bg-heston-price} and~\ref{eq:bg-heston-var}).}
-
-\plannedequation{eq:bg-heston-price}{SDE for the price $S_t$ driven by $\sqrt{v_t}$}
-
-\plannedequation{eq:bg-heston-var}{SDE for the variance $v_t$: mean reversion to $\theta$ at speed $\kappa$, volatility $\sigma\sqrt{v_t}$}
-
-\plannedequation{eq:bg-heston-corr}{correlation $\rho$ between the two Brownian motions}
-
-\hint{The five parameters, named in Table~\ref{tab:bg-heston-params}. Say that this notation is used throughout the thesis.}
+The Heston model~\cite{heston1993closed} replaces the constant volatility of Black's formula with a volatility that moves randomly. It describes the index price $S_t$ and its variance $v_t$, the square of volatility, by two stochastic differential equations:
+\begin{align}
+  \mathrm{d}S_t &= \mu\, S_t\, \mathrm{d}t + \sqrt{v_t}\, S_t\, \mathrm{d}W^S_t, \label{eq:bg-heston-price}\\
+  \mathrm{d}v_t &= \kappa\,(\theta - v_t)\,\mathrm{d}t + \sigma\sqrt{v_t}\,\mathrm{d}W^v_t, \qquad \mathrm{d}W^S_t\,\mathrm{d}W^v_t = \rho\,\mathrm{d}t. \label{eq:bg-heston-var}
+\end{align}
+Each equation can be read as ``change over a short time = predictable drift + random shock''. The terms $\mathrm{d}W$ are random shocks with variance $\mathrm{d}t$, and the drift $\mu$ of the price is fixed by the pricing convention and plays no role in calibration. In Equation~\eqref{eq:bg-heston-price} the size of the price shocks is $\sqrt{v_t}$, so the price is more volatile when the variance is high. In Equation~\eqref{eq:bg-heston-var} the variance is pulled back towards a long-run level $\theta$ at speed $\kappa$, and it receives its own shocks of size $\sigma\sqrt{v_t}$. The two shocks are correlated with correlation $\rho$; for equity indices $\rho$ is negative, so falls of the index come with rises in volatility. The five numbers $v_0, \kappa, \theta, \sigma, \rho$, where $v_0$ is today's variance, are the parameters to calibrate (Table~\ref{tab:bg-heston-params}).
 
 \begin{table}[htbp]
   \centering
-  \caption{Parameters of the Heston model}
+  \caption{Parameters of the Heston model and their main effect on the implied volatility surface}
   \label{tab:bg-heston-params}
   \begin{tabular}{lll}
     \toprule
-    Symbol & Name & Effect on the surface \\
+    Symbol & Name & Main effect on the surface \\
     \midrule
-    $v_0$    & initial variance            & -- \\
-    $\kappa$ & speed of mean reversion     & -- \\
-    $\theta$ & long-run variance           & -- \\
-    $\sigma$ & volatility of variance      & -- \\
-    $\rho$   & price--variance correlation & -- \\
+    $v_0$    & initial variance            & level at short maturities \\
+    $\theta$ & long-run variance           & level at long maturities \\
+    $\kappa$ & speed of mean reversion     & how fast the short level gives way to the long one \\
+    $\rho$   & price--variance correlation & slope of the smile (the skew) \\
+    $\sigma$ & volatility of variance      & curvature of the smile \\
     \bottomrule
   \end{tabular}
 \end{table}
-% Fill the last column after Figure bg-heston-params confirms your 1.1 table.
 
-\hint{How to read the variance equation: variance is pulled back towards $\theta$, the pull has strength $\kappa$, and the noise grows with the level of variance, which keeps it from going negative.}
-
-\hint{The Feller condition (Equation~\ref{eq:bg-feller}) and what it guarantees: variance stays strictly positive. Say whether calibrations to SPX tend to violate it, citing evidence if you find it.}
-
-\plannedequation{eq:bg-feller}{Feller condition $2\kappa\theta > \sigma^2$}
-
-\subsection{Semi-closed-form pricing}
-
-\hint{The key property: the characteristic function of the log-price is known in closed form, with an exponential-affine structure in $v_0$ (Equation~\ref{eq:bg-cf}). The full expression is in Chapter~\ref{cha:foundations}.}
-
-\plannedequation{eq:bg-cf}{structure $\varphi(u) = \exp(C(u,T) + D(u,T)\,v_0 + iu\ln F)$}
-
-\hint{Prices follow from a one-dimensional Fourier integral, computed by direct integration~\cite{heston1993closed}, the FFT~\cite{carr1999option} or the COS method~\cite{fang2008novel}. One form of the characteristic function is numerically unstable at long maturities~\cite{albrecher2007little}. The method used here is chosen in Chapter~\ref{cha:foundations}.}
-
-\subsection{What each parameter does to the surface}
-\label{sec:bg-heston-params}
-
-\hint{Introduce Figure~\ref{fig:bg-heston-params}: each panel moves one parameter around a base set and shows the smile at two maturities.}
-
-\plannedfigure{fig:bg-heston-params}{Effect of each Heston parameter on the smile}{Five panels, one per parameter, smile at two maturities. Regenerate from a script on \texttt{main} before it goes into a draft.}
-
-\hint{$v_0$ and $\theta$: the level of the surface at short and at long maturities.}
-
-\hint{$\rho$: the slope of the smile; negative correlation produces the SPX skew.}
-
-\hint{$\sigma$: the curvature of the smile, and how strongly the skew responds to $\rho$.}
-
-\hint{$\kappa$: how fast short-maturity behaviour gives way to long-maturity behaviour, which shapes the term structure.}
+What makes the model attractive for calibration is its tractability rather than its realism. Heston showed that the characteristic function of the log-price, the Fourier transform of its distribution, is known in closed form. Option prices then follow from a one-dimensional integral, which can be computed quickly and accurately for many strikes at once and differentiated with respect to the parameters (Section~\ref{sec:fd-pricing}). Heston also showed that the correlation $\rho$ is what produces a skew, which is why even this simple model reproduces the main shape of equity surfaces.
 
 % ===========================================================================
-\section{Where the Heston model fails to match the market}
+\section{Where the Heston model falls short}
 \label{sec:bg-heston-limits}
-% Source: docs/notes/heston-market-mismatch.md (task 1.2). Length: 3-4 pages.
 
-\hint{Introduce the section: the failures below are ordered by how much they matter for SPX, and each is given with what is observed, what Heston produces, and the evidence.}
+The Heston model fits the broad shape of an SPX surface but not its details. The best documented failure concerns short maturities. Observed skews keep steepening as maturity shrinks, roughly like a negative power of maturity. In the Heston model volatility changes continuously and slowly, so over a short horizon it hardly moves, and the model's skew flattens to a constant instead. Rough volatility models, in which volatility is far more irregular than in Heston, were proposed largely to explain this behaviour~\cite{gatheral2018volatility}.
 
-\subsection{Short-maturity skew}
-
-\hint{What is observed: the at-the-money skew grows roughly like a negative power of maturity as maturity shrinks (Equation~\ref{eq:bg-skew-power}), as documented by Bayer, Friz and Gatheral (check the journal details before citing).}
-
-\plannedequation{eq:bg-skew-power}{at-the-money skew $\psi(T) \propto T^{-\alpha}$ with $0 < \alpha < 1/2$}
-
-\hint{What Heston produces: a skew that flattens to a constant at short maturities, because variance moves continuously and slowly over short horizons. Show it in Figure~\ref{fig:bg-atm-skew}.}
-
-\plannedfigure{fig:bg-atm-skew}{At-the-money skew against maturity: market and Heston}{Log--log plot for one SPX date: market skew points, the skew of the best Heston fit, and a fitted power law. Needs market data and a classical calibration.}
-
-\hint{The explanation offered by rough volatility: log-volatility behaves like a fractional Brownian motion with Hurst exponent near $0.1$~\cite{gatheral2018volatility}.}
-
-\subsection{One factor for level and slope}
-
-\hint{What is observed: the level and the slope of the smirk move largely independently over time~\cite{christoffersen2009shape}.}
-
-\hint{Why Heston cannot follow it: a single variance factor drives both, so a fit on one day forces a trade-off between them, and two-factor models fit markedly better~\cite{christoffersen2009shape}.}
-
-\subsection{Jumps and rough volatility}
-
-\hint{Jumps: adding jumps to stochastic volatility improves pricing, especially of short-dated options~\cite{bakshi1997empirical}.}
-
-\hint{Rough volatility, and the finding that even richer models leave systematic misfit on SPX~\cite{romer2022empirical}.}
-
-\hint{Why this thesis keeps Heston anyway: it is tractable and well understood, and the research question is about learning, not about finding the best model. Its misfit is part of what the experiment studies.}
-
-\subsection{Parameters that do not stay constant}
-
-\hint{What is observed: the model treats its parameters as constants, yet recalibrating each day moves them, and parameters implied from options disagree with the time series of the underlying~\cite{bakshi1997empirical}.}
-
-\hint{The consequence: calibration has to be repeated every day, and the stability of parameters from one day to the next is itself a measure of a calibrator's quality.}
+Other limitations are well documented and are only listed here. A single variance factor cannot move the level and the slope of the skew independently, as the market does, and two-factor models fit markedly better~\cite{christoffersen2009shape}. Jumps in the price matter for short-dated options~\cite{bakshi1997empirical}. Parameters that the model treats as constants drift from day to day when it is recalibrated. Even considerably richer models leave systematic misfit on SPX~\cite{romer2022empirical}. This thesis keeps the Heston model deliberately: its question concerns learning, not the choice of the best model, and a model with a known misfit is precisely the setting in which the market-data term is meant to help.
 
 \subsection{What this means for a learned calibrator}
 \label{sec:bg-consequence}
 
-\hint{First consequence: some misfit cannot be removed by any choice of Heston parameters. It is measured by the best classical fit, and Figure~\ref{fig:bg-residuals} shows where on the surface it sits.}
+Two different gaps follow from the misfit, and it is important to keep them apart (Figure~\ref{fig:bg-gaps}). The first gap is the misfit itself. For a real surface, no choice of the five parameters reproduces it exactly; the best a calibration can do is the closest Heston surface, and the remaining distance can be measured with a classical optimizer. No learning method can remove this gap, because it lies in the model, not in the method.
 
-\plannedfigure{fig:bg-residuals}{Where the best Heston fit misses}{Heatmap over moneyness $\times$ maturity of market implied volatility minus best-fit Heston implied volatility, averaged over dates or for a calm and a stressed date.}
+The second gap concerns networks trained on synthetic data. Every surface such a network sees during training is an exact Heston surface, and real surfaces are not. At test time the network meets inputs unlike any it was trained on, and nothing in its training determines what it does with them: its prediction may lie close to the best Heston fit or far from it. The market-data term targets this second gap. It trains the network on real surfaces to output parameters whose prices match the market, which is exactly what the best Heston fit does. It can therefore reduce the second gap but never the first.
 
-\hint{Second consequence: real surfaces are not Heston surfaces, so a network trained only on synthetic Heston surfaces meets inputs at test time unlike anything it has seen (Figure~\ref{fig:bg-manifold}).}
-
-\plannedfigure{fig:bg-manifold}{Synthetic Heston surfaces and real surfaces}{Conceptual diagram: Heston surfaces form a curved sheet; synthetic training surfaces lie on it, real surfaces near but off it; the best Heston fit is the projection, and the distance is the irreducible misfit.}
-
-\hint{What follows for this thesis: a market-data term in the objective can reduce the second gap but never the first, which bounds what any calibration can achieve. This motivates the research question without anticipating its answer.}
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    \draw[thick, fill=blue!6] (0,0) .. controls (2,0.9) and (4,-0.6) .. (7.4,0.4)
+      -- (8.6,2.2) .. controls (5.4,1.2) and (3.2,2.8) .. (1.2,1.8) -- cycle;
+    \node[font=\footnotesize, blue!50!black, anchor=west] at (7.0,-0.05) {surfaces the Heston model can produce};
+    \foreach \x/\y in {1.2/0.85, 1.9/1.3, 2.5/0.75, 1.7/1.65, 1.05/1.3, 2.4/1.15}
+      \fill[blue!60!black] (\x,\y) circle (1.5pt);
+    \node[font=\footnotesize, blue!60!black, align=center] at (1.8,-0.55) {synthetic training surfaces};
+    \coordinate (R) at (5.0,3.7);
+    \coordinate (B) at (5.05,1.25);
+    \coordinate (N) at (6.3,0.95);
+    \fill[red!70!black] (R) circle (2.2pt) node[right, font=\footnotesize] {real surface};
+    \fill[black] (B) circle (1.8pt);
+    \node[font=\footnotesize, anchor=east] at ($(B)+(-0.1,0)$) {best Heston fit};
+    \fill[orange!80!black] (N) circle (2.0pt);
+    \node[font=\footnotesize, orange!70!black, anchor=north] at ($(N)+(0,-0.12)$) {network's prediction};
+    \draw[dashed, thick] (R) -- (B);
+    \node[font=\footnotesize, align=right, anchor=east] at (4.9,3.0) {gap 1:\\model misfit};
+    \draw[densely dotted, very thick, orange!80!black] (B) -- (N) node[midway, above=1pt, font=\footnotesize, orange!70!black] {gap 2};
+  \end{tikzpicture}
+  \caption{The two gaps. Heston surfaces form a curved set, and synthetic training data lie on it. A real surface lies near the set but off it; its distance to the best Heston fit is the model misfit (gap 1), which no calibration can remove. A network trained only on synthetic data may predict a different point of the set (gap 2); the market-data term pulls its prediction towards the best fit.}
+  \label{fig:bg-gaps}
+\end{figure}
 
 % ===========================================================================
-\section{Calibration as an inverse problem}
+\section{Calibration and why it is hard}
 \label{sec:bg-calibration}
-% Length: 2-3 pages.
 
-\subsection{Calibration as least squares}
+Classically, calibration chooses the parameters $\boldsymbol\theta = (v_0, \kappa, \theta, \sigma, \rho)$ that minimise a weighted squared distance between the model's implied volatilities and the market's, over the $n$ quotes of a surface:
+\begin{equation}
+  \hat{\boldsymbol\theta} = \arg\min_{\boldsymbol\theta} \sum_{i=1}^{n} w_i \bigl(\sigma^{\text{model}}_i(\boldsymbol\theta) - \sigma^{\text{market}}_i\bigr)^2 .
+  \label{eq:bg-calibration}
+\end{equation}
+The standard way to solve it is the Levenberg--Marquardt method, a least-squares algorithm that uses the derivatives of the model's implied volatilities with respect to the parameters. Cui, del Ba{\~n}o Rollin and Germano~\cite{cui2017full} derived these derivatives analytically for Heston, which makes each step about ten times faster than with numerical derivatives; they also report that, in their formulation, multiple local minima were not observed. Global methods such as differential evolution search more widely at a much higher cost and are a common benchmark~\cite{buchel2021deep}.
 
-\hint{Definition: calibration finds the parameters that minimise a weighted distance between the model surface and the market surface (Equation~\ref{eq:bg-calibration}).}
-
-\plannedequation{eq:bg-calibration}{$\hat\theta = \arg\min_\theta \sum_i w_i\,(\sigma^{\text{model}}_i(\theta) - \sigma^{\text{market}}_i)^2$}
-
-\hint{The choices this formula hides: price or implied-volatility space, the weights, and which quotes enter. Point to Chapter~\ref{cha:foundations}, where tasks 4.3 and 4.4 fix them~\cite{cui2017full, mrazek2017calibration}.}
-
-\plannedfigure{fig:bg-calibration-loop}{The classical calibration loop}{Diagram: parameters $\to$ pricer $\to$ model surface $\to$ distance to market surface $\to$ optimizer $\to$ new parameters, as a loop. Mark the expensive step.}
-
-\hint{Read the loop in Figure~\ref{fig:bg-calibration-loop}: each iteration prices a full surface, and the whole loop runs again for every surface on every day.}
-
-\subsection{Ill-posedness}
-
-\hint{Non-uniqueness: different parameter sets fit almost equally well, giving long flat valleys in the objective, for example along trade-offs between $\kappa$ and $\theta$ (Figure~\ref{fig:bg-loss-landscape}).}
-
-\plannedfigure{fig:bg-loss-landscape}{Calibration error over two parameters}{Contour plot of the calibration error on one surface over a pair of parameters, with the other three at their optimum. A synthetic surface is enough.}
-
-\hint{The answer then depends on the optimizer and its starting point, so different reasonable procedures give different parameters~\cite{guillaume2012calibration}.}
-
-\hint{Equally good fits can still disagree where it matters, for example in the prices of exotic options~\cite{schoutens2004perfect}.}
-
-\hint{The counterpoint: with an analytic gradient and a suitable formulation, Cui et al.\ report no multiple local minima~\cite{cui2017full}. Say under which conditions each finding holds.}
-
-\subsection{Classical optimizers and their cost}
-
-\hint{Local optimizers: Levenberg--Marquardt with an analytic gradient converges fast from a good start~\cite{cui2017full}.}
-
-\hint{Global optimizers: differential evolution and similar methods avoid bad local minima at a much higher cost, and are a common benchmark~\cite{buchel2021deep}.}
-
-\hint{Typical costs per surface reported in the literature, and the baseline chosen for this thesis (task 2.4). This sets up the speed argument for neural calibration.}
+The difficulty is that the problem is ill-posed. Different parameter sets can produce almost the same surface, for example when faster mean reversion is compensated by a higher volatility of variance, so the objective has long, nearly flat valleys. The answer then depends on the optimizer and on its starting point. Guillaume and Schoutens~\cite{guillaume2012calibration} show that reasonable calibration procedures applied to the same data can give noticeably different parameters, and different prices for other products. Together with the cost of solving Equation~\eqref{eq:bg-calibration} again for every surface, every day, this ill-posedness motivates neural calibration.
 
 % ===========================================================================
-\section{Neural approaches to calibration}
+\section{Neural calibration}
 \label{sec:bg-neural}
-% Source: docs/notes/neural-calibration-position.md (task 1.4). Length: 3-4 pages.
 
-\hint{Introduce the section: neural networks have been used for option pricing and calibration for decades~\cite{ruf2020neural}. Approaches differ in what the network learns, what data it learns from and what objective it minimises, which are the axes of this thesis.}
+Neural networks have been applied to option pricing and calibration since the 1990s; Ruf and Wang~\cite{ruf2020neural} review the literature, which counts well over a hundred papers. For calibration, two families of approaches stand out (Figure~\ref{fig:bg-approaches}). \emph{Two-step} methods train a network to replace the pricer, mapping parameters to a surface, and then calibrate by running a classical optimizer against this fast replacement~\cite{horvath2021deep, liu2019neural, baschetti2024deep}. Horvath, Muguruza and Tomas, for example, use a fully connected network with four hidden layers of thirty units for an $11 \times 8$ grid of implied volatilities. Calibration becomes fast, but it remains an optimization per surface. \emph{Direct} methods train a network to map a surface straight to the parameters~\cite{hernandez2017model}, for example a convolutional network that reads the surface like an image and outputs the five Heston parameters~\cite{dimitroff2018volatility}. On the Heston model, the direct approach has been reported to outperform the two-step one~\cite{roeder2020volatility}. This thesis follows the direct approach.
 
-\subsection{Learning the pricer: two-step calibration}
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=7mm]
+      \node[data] (a1) {market surface};
+      \node[op, right=of a1] (a2) {optimizer};
+      \node[net, right=12mm of a2] (a3) {network that\\replaces the pricer};
+      \node[data, right=of a3] (a4) {parameters};
+      \draw[arr] (a1) -- (a2);
+      \draw[arr] ([yshift=1mm]a2.east) -- node[above, font=\scriptsize] {try} ([yshift=1mm]a3.west);
+      \draw[arr] ([yshift=-1mm]a3.west) -- node[below, font=\scriptsize] {surface} ([yshift=-1mm]a2.east);
+      \draw[arr] (a2.north) to[bend left=18] (a4.north);
+    \end{tikzpicture}
+    \caption{Two-step: at calibration time an optimizer still searches, using a fast network instead of the pricer.}
+  \end{subfigure}
 
-\hint{The idea: a network approximates the map from parameters to surface, and calibration runs an optimizer over this fast approximation~\cite{horvath2021deep, liu2019neural}.}
+  \vspace{4mm}
+  \begin{subfigure}{\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=7mm]
+      \node[data] (b1) {surface};
+      \node[net, right=of b1] (b2) {inverse network};
+      \node[data, right=of b2] (b3) {parameters};
+      \node[loss, right=of b3] (b4) {parameter loss\\against synthetic labels};
+      \draw[arr] (b1) -- (b2); \draw[arr] (b2) -- (b3); \draw[arr] (b3) -- (b4);
+    \end{tikzpicture}
+    \caption{Direct: one pass of a network gives the parameters; training compares them with known synthetic parameters.}
+  \end{subfigure}
 
-\hint{Variants: networks that output the whole surface on a grid or one point at a time~\cite{bayer2019deep}, and random grids that combine both~\cite{baschetti2024deep}.}
+  \vspace{4mm}
+  \begin{subfigure}{\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=7mm]
+      \node[data] (c1) {surface};
+      \node[net, right=of c1] (c2) {inverse network};
+      \node[data, right=of c2] (c3) {parameters};
+      \node[loss, right=of c3] (c4) {parameter loss\\against synthetic labels};
+      \node[op, below=9mm of c3] (c5) {exact Heston pricer};
+      \node[loss, right=of c5] (c6) {market-data term\\against real quotes};
+      \draw[arr] (c1) -- (c2); \draw[arr] (c2) -- (c3); \draw[arr] (c3) -- (c4);
+      \draw[arr] (c3) -- (c5); \draw[arr] (c5) -- (c6);
+    \end{tikzpicture}
+    \caption{This thesis: the direct network, with a second training term that prices the predicted parameters and compares them with real quotes.}
+  \end{subfigure}
+  \caption{Approaches to neural calibration. Orange marks an optimizer or pricer, blue a network, red a training loss.}
+  \label{fig:bg-approaches}
+\end{figure}
 
-\hint{The trade-off: the optimizer copes with non-identifiable parameters, but there is still one optimization per surface.}
-
-\subsection{Learning the inverse: direct calibration}
-
-\hint{The idea: a network maps a surface straight to parameters in one pass~\cite{hernandez2017model}, for example with a convolutional network on the surface as an image~\cite{dimitroff2018volatility}.}
-
-\hint{Comparisons between the two: on Heston, direct calibration has been reported to outperform the two-step approach~\cite{roeder2020volatility}.}
-
-\hint{What a direct network learns from synthetic labels: the inverse of Heston on the region covered by the training prior, and nothing about surfaces outside it (Section~\ref{sec:bg-consequence}).}
-
-\plannedfigure{fig:bg-approaches}{Two-step and direct neural calibration, and this thesis}{Three rows: (a) approximate pricer plus optimizer; (b) inverse network with parameter loss on synthetic labels; (c) this thesis, inverse network with parameter loss plus a market-data term through the exact pricer.}
-
-\hint{Compare the three rows of Figure~\ref{fig:bg-approaches} and say what this thesis changes: the training objective, while keeping the direct inverse.}
+Direct networks need training pairs of surfaces and parameters, and only the model can provide them, so they are trained on synthetic data. In machine learning this is the setting of simulation-based inference: learning to recover the parameters of a simulator from its output~\cite{cranmer2020frontier}. Its known weakness is a simulator that does not match reality: Schmitt and co-authors show that the errors of such networks grow as real data move away from the simulated data~\cite{schmitt2023detecting}, which is the situation of the Heston model on SPX described in Section~\ref{sec:bg-consequence}. The alternatives are to train on market surfaces labelled by a classical optimizer, which makes the network inherit the optimizer's errors, or on unlabelled market surfaces alone, which leaves the parameters poorly determined. This thesis therefore keeps synthetic labels and adds market data through the second term.
 
 \subsection{Domain knowledge in the training objective}
 \label{sec:bg-objective-precedents}
 
-\hint{Soft constraints: penalties for arbitrage added to the objective~\cite{itkin2019deep}.}
+Several earlier works put knowledge or market data into the training objective rather than the architecture. Itkin~\cite{itkin2019deep} adds penalties that discourage prices violating no-arbitrage conditions. Gambara and Teichmann~\cite{gambara2020consistent} train an inverse network through a forward network, so that their composition reproduces the input surface. % TODO verify against the full text
+Song~\cite{song2025end} trains a hybrid of a convolutional network and a Transformer to output Heston parameters, using closed-form gradients of a Fourier pricer, a differentiable no-arbitrage penalty, and both synthetic and SPX data. Zadgar, Fallah and Mehrdoust~\cite{zadgar2025deep} instead fit a correction network to market prices on top of the Heston model. \tbd{closest precedent and how this thesis differs from it} % task 1.4; current candidate: song2025end
 
-\hint{Reconstruction through a forward model: training an inverse network so that composing it with a forward network returns the input surface~\cite{gambara2020consistent}.}
+Table~\ref{tab:bg-comparison} places these works and the main calibration papers on the dimensions this thesis varies. Each varies the architecture or the objective, not both, and none compares architectures at equal size.
 
-\hint{Market data inside training: inverse networks trained with Fourier-pricer gradients on market data~\cite{song2025end}, and correction networks fitted to market prices~\cite{zadgar2025deep}. Read critically what each actually optimises.}
-
-\hint{The closest precedent, named, and exactly how this thesis differs from it.}
-
-\subsection{Where the training data comes from}
-
-\hint{The three options: synthetic surfaces from the model, market surfaces labelled by classical calibration, and unlabelled market surfaces.}
-
-\hint{Training on simulator output is the setting of simulation-based inference~\cite{cranmer2020frontier}, whose known weakness is a misspecified simulator~\cite{schmitt2023detecting}; Heston on SPX is such a case.}
-
-\hint{The choice made in this thesis and why the alternatives were rejected, summarised from the 1.3 decision record.}
-
-\subsection{Comparison}
-
-\hint{Read Table~\ref{tab:bg-comparison}: which dimensions earlier work varied, which it held fixed, and which combination none of it covers.}
-
-\begin{sidewaystable}
+\begin{table}[htbp]
   \centering
   \footnotesize
   \caption{Neural calibration work compared on the dimensions this thesis varies}
   \label{tab:bg-comparison}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}*{8}{>{\raggedright\arraybackslash}X}}
+  % Entries from abstracts and architecture sections; check against the full texts.
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.0cm}}
     \toprule
-    Work & Model & Approach & Architecture & Size matched & Training data & Objective & Market test & Classical baseline \\
+    Work & Approach & Architectures & Objective & Real data in training \\
     \midrule
-    \cite{hernandez2017model}      & & & & & & & & \\
-    \cite{dimitroff2018volatility} & & & & & & & & \\
-    \cite{liu2019neural}           & & & & & & & & \\
-    \cite{bayer2019deep}           & & & & & & & & \\
-    \cite{gambara2020consistent}   & & & & & & & & \\
-    \cite{roeder2020volatility}    & & & & & & & & \\
-    \cite{horvath2021deep}         & & & & & & & & \\
-    \cite{baschetti2024deep}       & & & & & & & & \\
-    \cite{zhang2025calibrating}    & & & & & & & & \\
-    \cite{song2025end}             & & & & & & & & \\
+    \cite{hernandez2017model}      & direct   & one MLP & parameter regression & no \\
+    \cite{dimitroff2018volatility} & direct   & one CNN & parameter regression & no \\
+    \cite{horvath2021deep}         & two-step & one MLP & surface regression, then optimizer & at calibration only \\
+    \cite{roeder2020volatility}    & both     & as in \cite{horvath2021deep} & as above, compared & no \\
+    \cite{song2025end}             & direct   & one CNN--Transformer & Fourier-pricer gradients, no-arbitrage penalty & yes \\
     \midrule
-    This thesis & Heston & direct & three families & yes & synthetic and market & parameter loss, with and without a market-data term & later period & yes \\
+    This thesis & direct & MLP, CNN, set encoder at three matched sizes & parameter regression, with and without the market-data term & yes, unlabelled \\
     \bottomrule
   \end{tabularx}
-\end{sidewaystable}
-% Fill only from papers you have read; mark abstract-only ones; drop rows that add nothing.
+\end{table}
 
 % ===========================================================================
 \section{The machine-learning view}
 \label{sec:bg-ml}
-% Length: 1-1.5 pages.
 
-\hint{Calibration as amortized optimization: a network learns to output the solution of an optimization problem, either from labelled solutions (regression-based) or by minimising the problem's objective directly (objective-based)~\cite{amos2023tutorial}. The two objectives of this thesis are these two kinds.}
+From the point of view of machine learning, a direct calibrator is an instance of \emph{amortized optimization}: instead of solving Equation~\eqref{eq:bg-calibration} anew for every surface, a network learns to output its solution, and the cost is paid once, during training~\cite{amos2023tutorial}. Amos distinguishes two ways to train such a network. \emph{Regression-based} training fits known solutions, here the synthetic parameter labels. \emph{Objective-based} training minimises the problem's own objective through the network, here the pricing error of the predicted parameters on real quotes. The two objectives compared in this thesis are exactly these two kinds. The idea of an encoder that predicts the parameters of a hand-built model, followed by a differentiable model that renders them for comparison with unlabelled data, is also established in computer vision~\cite{tewari2017mofa}. The contribution of this thesis therefore lies not in the mechanism but in a controlled measurement of what it brings.
 
-\hint{Where prior knowledge can enter a learning system: the training data, the hypothesis space (the architecture) or the learning algorithm (the loss)~\cite{vonrueden2023informed}. The research question compares two of these entry points.}
-
-\hint{The same idea in computer vision: an encoder predicts the parameters of a hand-built model, a differentiable decoder renders them, and training uses unlabelled images~\cite{tewari2017mofa}. The mechanism is known; the contribution here is a controlled measurement of what it buys.}
-
-\hint{How this thesis uses the term ``constrained learning'': in machine learning it often means an explicit constraint handled with duality~\cite{chamon2023constrained}, whereas here the domain knowledge enters as an additional loss term. State the sense used, once.}
+Von Rueden and co-authors~\cite{vonrueden2023informed} classify the ways prior knowledge enters a learning system by where it is integrated: into the training data, into the hypothesis space, which the architecture defines, or into the learning algorithm, which the loss defines. The research question compares the last two. The term ``constrained learning'' in the title is used in this broad sense of knowledge imposed through an additional loss term, and not in the narrower sense of optimization with explicit constraints handled by duality~\cite{chamon2023constrained}.

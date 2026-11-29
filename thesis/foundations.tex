@@ -1,184 +1,282 @@
-% Chapter: Foundations (README task 4.5, from decision records 2.1-2.6 and 4.1-4.4).
-% Every formula the experiment uses is fixed here.
-% Every \hint{...} is exactly one paragraph; every \plannedequation is one formula.
-% Suggested length: 10-14 pages.
+% Chapter 2: Foundations (README task 4.5).
+% Sources of each fixed choice: decision records 0003 (architectures), 0004 (sizes),
+% 0005 (comparison space). Red [..] markers are values still to be fixed; the comment next
+% to each names the plan task that fixes it.
 
 \chapter{Foundations}
 \label{cha:foundations}
 
-\hint{Roadmap: this chapter fixes every formula and choice the experiment depends on, in the order the computation runs (Figure~\ref{fig:fd-pipeline}). Each choice points to the decision record that justifies it.}
-
-\plannedfigure{fig:fd-pipeline}{The computation from data to metrics}{Block diagram: market quotes $\to$ forward and discount $\to$ surface; parameter prior $\to$ synthetic surfaces; network $\to$ parameters $\to$ pricer $\to$ model surface; objectives; evaluation. Label each block with its section.}
+This chapter specifies everything the experiment depends on, in the order in which the computation runs: how a set of parameters becomes a surface (Section~\ref{sec:fd-pricing}), how market quotes become network inputs (Section~\ref{sec:fd-market}), the learning problem and its two objectives (Section~\ref{sec:fd-objectives}), the three architectures (Section~\ref{sec:fd-architectures}), and the baseline and measurements (Section~\ref{sec:fd-measurement}). Standard derivations are cited rather than repeated; every formula used in the implementation appears here together with the reason for using it.
 
 % ===========================================================================
-\section{Pricing under the Heston model}
+\section{Pricing}
 \label{sec:fd-pricing}
 
-\subsection{Characteristic function}
+\paragraph*{Characteristic function.} Let $x_T = \ln(F_T/F_0)$ denote the log-return of the forward over the life of an option. Under the Heston model its characteristic function $\varphi(u) = \mathbb{E}[e^{iux_T}]$ has the closed form
+\begin{equation}
+  \varphi(u) = \exp\bigl(C(u,T) + D(u,T)\,v_0\bigr),
+  \label{eq:fd-cf}
+\end{equation}
+with
+\begin{align}
+  D(u,T) &= \frac{\kappa - \rho\sigma iu - d}{\sigma^2}\cdot\frac{1 - e^{-dT}}{1 - g\,e^{-dT}}, \nonumber\\
+  C(u,T) &= \frac{\kappa\theta}{\sigma^2}\Bigl[(\kappa - \rho\sigma iu - d)\,T - 2\ln\frac{1 - g\,e^{-dT}}{1 - g}\Bigr], \label{eq:fd-cf-parts}\\
+  d &= \sqrt{(\rho\sigma iu - \kappa)^2 + \sigma^2(iu + u^2)}, \qquad
+  g = \frac{\kappa - \rho\sigma iu - d}{\kappa - \rho\sigma iu + d}. \nonumber
+\end{align}
+The derivation can be found in~\cite{heston1993closed, gatheral2006volatility}; what matters here is that Equation~\eqref{eq:fd-cf} is an explicit formula in the five parameters. Two algebraically equivalent forms of it are in use. In the originally published one, the complex logarithm can jump to another branch at long maturities and silently produce wrong prices. The form above, analysed by Albrecher and co-authors~\cite{albrecher2007little}, avoids this problem and is the one implemented.
 
-\hint{Introduce the characteristic function of the log-price under Heston, in the numerically stable form~\cite{albrecher2007little}, in the notation of Table~\ref{tab:bg-heston-params}.}
+\paragraph*{From the characteristic function to prices.} The COS method of Fang and Oosterlee~\cite{fang2008novel} recovers option prices from the characteristic function by expanding the density of $x_T$ in a cosine series on a finite interval $[a,b]$. For a call with $x = \ln(F/K)$,
+\begin{equation}
+  C \approx D \sum_{j=0}^{N-1}{}' \,\mathrm{Re}\Bigl[\varphi(u_j)\, e^{iu_j(x - a)}\Bigr]\, V_j, \qquad u_j = \frac{j\pi}{b-a},
+  \label{eq:fd-cos}
+\end{equation}
+where the prime indicates that the first term is halved and $V_j$ are the cosine coefficients of the call payoff, available in closed form~\cite{fang2008novel}. The interval is centred on the mean of $x_T$, and its width is a multiple $L$ of the standard deviation, both obtained from the first two cumulants. The method converges exponentially in the number of terms $N$, and the same $N$ values of $\varphi$ serve every strike of a maturity, which makes pricing a whole surface cheap. Put prices follow from put--call parity, Equation~\eqref{eq:bg-parity}. The settings are $N = $ \tbd{128} and $L = $ \tbd{10}, with an accuracy target of \tbd{$10^{-6}$ relative} against reference prices, verified in Section~\ref{sec:ex-correctness}. % task 4.1
 
-\plannedequation{eq:fd-cf}{characteristic function $\varphi(u;T)$}
-
-\plannedequation{eq:fd-cf-d}{auxiliary quantity $d(u)$}
-
-\plannedequation{eq:fd-cf-g}{auxiliary quantity $g(u)$ in the stable form}
-
-\hint{Why this form: the other form crosses the branch cut of the complex logarithm at long maturities and gives wrong prices without any warning~\cite{albrecher2007little}.}
-
-\subsection{The pricing method}
-\label{sec:fd-cos}
-
-\hint{The method chosen in decision record 4.1 and why, for example COS~\cite{fang2008novel}: it converges exponentially and prices many strikes at once.}
-
-\plannedequation{eq:fd-cos}{COS price as a sum over $k$ of characteristic-function terms times payoff coefficients}
-
-\plannedequation{eq:fd-cos-range}{truncation range $[a,b]$ from the cumulants}
-
-\hint{The numerical settings: number of terms, truncation width, and the accuracy target, with how it was verified (Section~\ref{sec:ex-correctness}).}
-
-\subsection{Implied volatility}
-
-\hint{How model prices become implied volatilities: Black's formula on the forward (Equation~\ref{eq:bg-black}) and the inversion method used.}
-
-\hint{The space in which model and market are compared, implied volatility or price, as fixed in decision record 4.3, and what that choice does to the weight of each quote.}
-
-\subsection{Derivatives with respect to the parameters}
-\label{sec:fd-gradients}
-
-\hint{How the gradient of a price with respect to the five parameters is obtained: by differentiating under the integral sign~\cite{cui2017full} or by automatic differentiation through the pricer.}
-
-\plannedequation{eq:fd-grad}{derivative of the price as a sum of derivatives of $\varphi$}
-
-\hint{How the gradients were checked: against finite differences, with the tolerance used (Section~\ref{sec:ex-correctness}).}
-
-\subsection{Cost inside training}
-
-\hint{The cost of pricing one surface with its gradient on your hardware, from decision record 4.2 (Table~\ref{tab:fd-cost}), and what it implies for batch size and training time.}
-
-\begin{table}[htbp]
-  \centering
-  \caption{Cost of the pricer inside training}
-  \label{tab:fd-cost}
-  \begin{tabular}{lcc}
-    \toprule
-    Operation & Time per surface & Time per batch \\
-    \midrule
-    Price only            & -- & -- \\
-    Price and gradient    & -- & -- \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\paragraph*{Gradients.} The pricer is written as a composition of differentiable operations, so gradients of prices with respect to the five parameters are obtained by automatic differentiation through Equations~\eqref{eq:fd-cf}--\eqref{eq:fd-cos}. Cui and co-authors~\cite{cui2017full} give the same gradients analytically; they serve as an independent check, together with finite differences. The cost of pricing a surface with its gradient is reported in \tbd{Section reference}. % task 4.2
 
 % ===========================================================================
-\section{Market surfaces}
+\section{Data representation}
 \label{sec:fd-market}
 
-\hint{Forward and discount factor: for each date and expiry, both follow from a regression of call minus put prices on the strike, using put--call parity (Equation~\ref{eq:bg-parity}). This removes the need for a separate dividend yield.}
+\paragraph*{Market surfaces.} For every trading day and every expiry, the forward $F$ and the discount factor $D$ are estimated by a least-squares fit of Equation~\eqref{eq:bg-parity} to the call--put price differences of near-the-money strikes. Implied volatilities are then computed from out-of-the-money mid prices with Black's formula on that forward: puts for $K < F$ and calls for $K \ge F$. Each remaining quote $i$ is described by its log-moneyness $k_i = \ln(K_i/F)$, its maturity $T_i$, its price $V^{\text{market}}_i$ and its implied volatility $\sigma^{\text{market}}_i$. Deriving the forward from the options themselves avoids estimating the dividend yield of the index, and it matches by construction the way model prices are computed.
 
-\plannedequation{eq:fd-forward}{regression $C_i - P_i = D\,(F - K_i)$ solved for $D$ and $F$}
+\paragraph*{Two input representations.} The three architectures read the same quotes in one of two representations (Figure~\ref{fig:fd-representations}). The multilayer perceptron and the convolutional network read a fixed grid of 11 log-moneyness values by 8 maturities: quotes are interpolated onto the grid, and a cell further than \tbd{distance} from any quote is marked as missing with a binary flag and its value set to zero. % distance: task 6.3
+The set encoder reads the quotes themselves as an unordered collection of triples $(k_i, T_i, \sigma^{\text{market}}_i)$, whose number varies from day to day.
 
-\hint{Implied volatilities: computed from mid prices with Black's formula on that forward, using out-of-the-money options relative to the forward, with moneyness as $\ln(K/F)$.}
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1cm, y=1cm]
+      % grid cells: 11 x 8 over [0,5.5] x [0,4]
+      \foreach \c in {0,...,10} \foreach \r in {0,...,7} {
+        \pgfmathtruncatemacro{\miss}{ (\r<2 && (\c<2 || \c>8)) || (\r<1 && (\c<3 || \c>7)) || (\r>5 && \c<1) ? 1 : 0 }
+        \ifnum\miss=1
+          \draw[gray!60, fill=white] (\c*0.5,\r*0.5) rectangle ++(0.5,0.5);
+          \draw[red!60!black] (\c*0.5+0.12,\r*0.5+0.12) -- ++(0.26,0.26) (\c*0.5+0.38,\r*0.5+0.12) -- ++(-0.26,0.26);
+        \else
+          \draw[gray!60, fill=blue!12] (\c*0.5,\r*0.5) rectangle ++(0.5,0.5);
+        \fi
+      }
+      % quotes on expiry lines
+      \foreach \y/\lo/\n in {0.25/1.6/9, 0.8/1.1/13, 1.6/0.7/17, 2.6/0.6/18, 3.6/0.7/17}
+        \foreach \i in {0,...,\n} \fill[black] ({\lo+0.25*\i},\y) circle (1.1pt);
+      \draw[->] (0,-0.25) -- (5.7,-0.25) node[below left, font=\scriptsize] {log-moneyness};
+      \draw[->] (-0.25,0) -- (-0.25,4.2) node[above, font=\scriptsize] {maturity};
+    \end{tikzpicture}
+    \caption{Grid with missing-value flags (MLP, CNN). Dots are quotes; shaded cells receive interpolated values; crossed cells are too far from any quote and are flagged as missing.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[tok/.style={draw, rounded corners=1.5pt, fill=gray!10, font=\scriptsize, inner sep=2pt}]
+      \node[tok] (t1) at (0,3.4) {$(k_1, T_1, \sigma_1)$};
+      \node[tok] (t2) at (2.4,3.0) {$(k_2, T_2, \sigma_2)$};
+      \node[tok] (t3) at (0.5,2.3) {$(k_3, T_3, \sigma_3)$};
+      \node[tok] (t4) at (2.8,1.8) {$(k_4, T_4, \sigma_4)$};
+      \node[tok] (t5) at (0.2,1.2) {$(k_5, T_5, \sigma_5)$};
+      \node[font=\scriptsize] at (2.3,0.9) {$\dots$};
+      \node[tok] (tn) at (1.4,0.3) {$(k_n, T_n, \sigma_n)$};
+      \draw[gray, rounded corners=6pt, thick] (-1.1,-0.2) rectangle (4.0,3.9);
+      \node[font=\scriptsize, align=center] at (1.45,-0.7) {$n$ varies by day; order does not matter};
+    \end{tikzpicture}
+    \caption{Set of quotes (set encoder). The observed quotes are read directly, with no grid and no interpolation.}
+  \end{subfigure}
+  \caption{The two input representations of the same day's quotes. Schematic; the real grid and quote counts are given in Chapter~\ref{cha:experiment}.}
+  \label{fig:fd-representations}
+\end{figure}
 
-\hint{The surface representation given to the network: a fixed grid of moneyness and maturity, or the set of observed quotes, with a mask for missing points. It is the same for every architecture.}
-
-\hint{How missing points are treated: masked out of the loss, never filled with interpolated values the network could learn to fit.}
+\paragraph*{Synthetic surfaces.} Synthetic training data are generated by drawing parameters from a prior distribution \tbd{bounds and distribution}, choosing a real trading day at random, and pricing the parameters at exactly that day's quote positions. % prior: task 6.2
+The result passes through the same preprocessing as a market surface. Synthetic and market inputs therefore share the same layout and the same missing cells, and they differ only in their volatilities. This isolates the second gap of Section~\ref{sec:bg-consequence} from any difference in data format.
 
 % ===========================================================================
-\section{Calibration as a learning problem}
-\label{sec:fd-learning}
-
-\hint{The network as a map from a surface to the five parameters (Equation~\ref{eq:fd-network}).}
-
-\plannedequation{eq:fd-network}{$\hat\theta = f_w(\Sigma)$ with $\Sigma$ the surface and $w$ the weights}
-
-\hint{The parameter space: the bounds on each parameter, how network outputs are mapped into them, and whether the Feller condition is imposed.}
-
-\plannedequation{eq:fd-bounds}{output mapping into the bounds, for example a scaled sigmoid}
-
-\hint{The synthetic training data: the prior over parameters, how surfaces are generated from it, whether noise is added, and the dataset size. Decision record 1.3 gives the reasons for using synthetic data.}
-
-% ===========================================================================
-\section{The two training objectives}
+\section{Learning problem and objectives}
 \label{sec:fd-objectives}
 
-\hint{The parameter loss on synthetic surfaces (Equation~\ref{eq:fd-loss-param}), and the scaling that keeps any one parameter from dominating.}
+A network $f_w$ with weights $w$ maps a surface $\Sigma$, in either representation, to five raw outputs $z_1,\dots,z_5$, which are mapped into fixed parameter bounds $[\ell_j, h_j]$:
+\begin{equation}
+  \hat\theta_j = \ell_j + (h_j - \ell_j)\, s(z_j), \qquad j = 1,\dots,5,
+  \label{eq:fd-network}
+\end{equation}
+where $s$ is the logistic sigmoid. The network therefore never outputs a parameter that the pricer cannot use. The output layer and Equation~\eqref{eq:fd-network} are identical for all architectures.
 
-\plannedequation{eq:fd-loss-param}{parameter loss $\mathcal{L}_{\text{param}}$ over scaled parameters}
+\paragraph*{Parameter loss.} On synthetic surfaces the true parameters $\boldsymbol\theta$ are known. The parameter loss compares prediction and truth after scaling each parameter to $[0,1]$ by its bounds, so that no parameter dominates merely because of its units (Figure~\ref{fig:fd-objectives}a):
+\begin{equation}
+  \mathcal{L}_{\text{param}} = \frac{1}{5}\sum_{j=1}^{5} \left(\frac{\hat\theta_j - \theta_j}{h_j - \ell_j}\right)^2 .
+  \label{eq:fd-loss-param}
+\end{equation}
 
-\hint{The market-data term on unlabelled market surfaces (Equation~\ref{eq:fd-loss-market}): price the predicted parameters and compare with the observed points only. This is objective-based learning in the sense of~\cite{amos2023tutorial}.}
+\paragraph*{Market-data term.} On market surfaces the parameters are unknown. The predicted parameters are instead priced with the exact Heston pricer at the observed quotes $\mathcal{O}$, and the model prices are compared with the market prices. The natural distance is the one of Equation~\eqref{eq:bg-calibration}, a difference of implied volatilities, but computing a model implied volatility requires inverting Black's formula inside every training step. The inversion is avoided with a first-order approximation (Figure~\ref{fig:fd-vega}). Near the market volatility, a price changes by approximately the option's \emph{vega} times the change in volatility,
+\begin{equation}
+  \nu_i = \frac{\partial V}{\partial \sigma}\Big|_{\sigma^{\text{market}}_i} = D_i F_i\, \phi(d_{1,i}) \sqrt{T_i},
+  \qquad
+  \sigma^{\text{model}}_i - \sigma^{\text{market}}_i \approx \frac{V^{\text{Heston}}_i(\hat{\boldsymbol\theta}) - V^{\text{market}}_i}{\nu_i},
+  \label{eq:fd-vega}
+\end{equation}
+where $\phi$ is the standard normal density and $d_{1,i}$ is taken from Equation~\eqref{eq:bg-black} at the market volatility. The market-data term is the mean squared vega-normalised price error:
+\begin{equation}
+  \mathcal{L}_{\text{market}} = \frac{1}{|\mathcal{O}|}\sum_{i \in \mathcal{O}} \left(\frac{V^{\text{Heston}}_i(\hat{\boldsymbol\theta}) - V^{\text{market}}_i}{\max(\nu_i, \nu_{\min})}\right)^2 .
+  \label{eq:fd-loss-market}
+\end{equation}
+The vega $\nu_i$ is computed once per quote from market data, so it is a constant during training and no gradient passes through it. The floor $\nu_{\min} = $ \tbd{value} prevents quotes with almost no sensitivity to volatility from dominating the loss. % task 4.4
+All quotes carry the same weight; noisy quotes are removed by the cleaning filters rather than down-weighted. The term is computed at the raw observed quotes and never at interpolated grid cells, so the network is not rewarded for fitting interpolation artefacts; for speed, each training step uses a random subset of \tbd{200} quotes per surface (Figure~\ref{fig:fd-objectives}b). % task 4.2
+In the terms of Section~\ref{sec:bg-ml}, this is objective-based training~\cite{amos2023tutorial}: the calibration objective is evaluated at the network's prediction instead of being minimised separately for each surface.
 
-\plannedequation{eq:fd-loss-market}{market-data term $\mathcal{L}_{\text{market}}$ over observed points with weights}
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=2.4cm, y=1.7cm]
+    \draw[->] (0,0) -- (3.0,0) node[below left, font=\footnotesize] {volatility $\sigma$};
+    \draw[->] (0,0) -- (0,2.35) node[above, font=\footnotesize] {option price $V$};
+    \draw[thick, blue!60!black, domain=0.1:2.9, smooth, samples=60] plot (\x, {2.2*(1-exp(-0.75*\x))});
+    \pgfmathsetmacro{\sm}{1.0}
+    \pgfmathsetmacro{\vm}{2.2*(1-exp(-0.75*1.0))}
+    \pgfmathsetmacro{\slope}{2.2*0.75*exp(-0.75*1.0)}
+    \draw[orange!80!black, thick] (\sm-0.6, \vm-0.6*\slope) -- (\sm+1.1, \vm+1.1*\slope) node[above, font=\footnotesize] {slope $=$ vega $\nu$};
+    \fill (\sm,\vm) circle (1.6pt);
+    \draw[dashed] (\sm,\vm) -- (\sm,0) node[below, font=\footnotesize] {$\sigma^{\text{market}}$};
+    \draw[dashed] (\sm,\vm) -- (0,\vm) node[left, font=\footnotesize] {$V^{\text{market}}$};
+    \pgfmathsetmacro{\vh}{\vm+0.38}
+    \draw[dashed] (0,\vh) node[left, font=\footnotesize] {$V^{\text{Heston}}$} -- (\sm+0.38/\slope,\vh);
+    \draw[thick, red!70!black] (\sm,\vm) -- (\sm+0.38/\slope,\vm);
+    \node[font=\footnotesize, red!70!black, anchor=north west] at (\sm+0.05,\vm-0.25) {$\Delta\sigma \approx \Delta V/\nu$};
+    \draw[<->, red!70!black] (\sm+0.38/\slope+0.05,\vm) -- (\sm+0.38/\slope+0.05,\vh) node[midway, right, font=\footnotesize] {$\Delta V$};
+  \end{tikzpicture}
+  \caption{Vega normalisation. Close to the market volatility, Black's price curve is almost a straight line with slope $\nu$, so a price error $\Delta V$ corresponds to a volatility error of approximately $\Delta V/\nu$. Training uses this approximation; reported errors use the exact inversion. Schematic.}
+  \label{fig:fd-vega}
+\end{figure}
 
-\hint{The combined objective and its weight, as fixed in decision record 4.4 (Equation~\ref{eq:fd-loss-total}).}
+\paragraph*{Combined objective.} The two objectives compared in the experiment are settings of a single procedure:
+\begin{equation}
+  \mathcal{L} = \mathcal{L}_{\text{param}} + \lambda\,\mathcal{L}_{\text{market}},
+  \label{eq:fd-loss-total}
+\end{equation}
+with $\lambda = 0$ for the parameter-only objective and $\lambda = $ \tbd{value} for the combined one. % task 4.4
+Each training step draws a batch of synthetic surfaces and, when $\lambda > 0$, a batch of market surfaces from the training period. Because both variants run the same code with a different value of $\lambda$, they cannot differ in anything else. The dependence of the conclusion on $\lambda$ is examined over the range \tbd{range} in Section~\ref{sec:ex-sensitivity}. % task 4.4
 
-\plannedequation{eq:fd-loss-total}{$\mathcal{L} = \mathcal{L}_{\text{param}} + \lambda\,\mathcal{L}_{\text{market}}$}
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=6mm]
+      \node[data] (p) {parameters $\boldsymbol\theta$\\drawn from the prior};
+      \node[op, right=of p] (pr) {Heston pricer at a\\real day's quote positions};
+      \node[data, right=of pr] (s) {synthetic\\surface};
+      \node[net, right=of s] (f) {network $f_w$};
+      \node[data, right=of f] (th) {$\hat{\boldsymbol\theta}$};
+      \node[loss, below=5mm of th] (l) {$\mathcal{L}_{\text{param}}$};
+      \draw[arr] (p) -- (pr); \draw[arr] (pr) -- (s); \draw[arr] (s) -- (f); \draw[arr] (f) -- (th);
+      \draw[arr] (th) -- (l);
+      \draw[arr, gray] (p.south) |- node[pos=0.75, below, font=\scriptsize] {true parameters} (l.west);
+    \end{tikzpicture}
+    \caption{Parameter loss: synthetic surfaces with known parameters.}
+  \end{subfigure}
 
-\hint{Both variants are one training procedure with $\lambda = 0$ or $\lambda > 0$, so they cannot differ in anything else (Figure~\ref{fig:fd-objectives}).}
-
-\plannedfigure{fig:fd-objectives}{The two objectives as one training procedure}{Diagram: a labelled synthetic batch and an unlabelled market batch pass through the same network; the parameter loss uses labels, the market-data term goes through the pricer; $\lambda$ switches the second term on.}
-
-\hint{The sensitivity analysis of $\lambda$ designed in decision record 4.4: the range of values and what result would show that the conclusion depends on the choice (run in Section~\ref{sec:ex-sensitivity}).}
+  \vspace{5mm}
+  \begin{subfigure}{\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=6mm]
+      \node[data] (q) {market quotes\\(training period)};
+      \node[net, right=of q] (f) {network $f_w$};
+      \node[data, right=of f] (th) {$\hat{\boldsymbol\theta}$};
+      \node[op, right=of th] (pr) {Heston pricer at\\the same quotes};
+      \node[op, right=of pr] (vn) {price error\\divided by vega};
+      \node[loss, below=5mm of vn] (l) {$\mathcal{L}_{\text{market}}$};
+      \draw[arr] (q) -- (f); \draw[arr] (f) -- (th); \draw[arr] (th) -- (pr); \draw[arr] (pr) -- (vn); \draw[arr] (vn) -- (l);
+      \draw[arr, gray] (q.south) |- node[pos=0.75, below, font=\scriptsize] {market prices and vegas} (l.west);
+    \end{tikzpicture}
+    \caption{Market-data term: market surfaces without parameters.}
+  \end{subfigure}
+  \caption{The two training signals. Both pass through the same network; setting $\lambda = 0$ in Equation~\eqref{eq:fd-loss-total} switches the market-data term off.}
+  \label{fig:fd-objectives}
+\end{figure}
 
 % ===========================================================================
 \section{Architectures}
 \label{sec:fd-architectures}
 
-\hint{Introduce the three families chosen in decision record 2.1 and what they have in common: same input, same output head, same training procedure (Figure~\ref{fig:fd-architectures}).}
+The three architecture families differ in what they assume about their input and share everything else: the output mapping of Equation~\eqref{eq:fd-network}, both objectives, the optimizer (Adam~\cite{kingma2015adam}), the number of training steps and the learning-rate search. Because the set encoder cannot be separated from the representation it reads, an architecture family here means a network together with its input representation. Figure~\ref{fig:fd-architectures} shows the three families side by side.
 
-\plannedfigure{fig:fd-architectures}{The three architecture families}{One schematic per family, drawn the same way: input representation, main layers, output head.}
+\paragraph*{Multilayer perceptron.} The MLP reads the grid flattened into a vector of 176 numbers: 88 implied volatilities and 88 missing-value flags. Three fully connected hidden layers of equal width lead to the five outputs. It assumes nothing about its input: for the MLP, two neighbouring cells of the surface are no more related than two distant ones. It is the network used by most direct calibrators~\cite{hernandez2017model} and the natural reference point.
 
-\subsection{Family A}
+\paragraph*{Convolutional network.} The CNN~\cite{lecun1998gradient} reads the grid as a small image with four channels: implied volatility, the missing-value flag, and the log-moneyness and maturity of each cell. Three convolutional layers with $3 \times 3$ filters are followed by an average over all cells and a small fully connected head. Convolutions assume that neighbouring strikes and maturities carry related information and that a local pattern has the same meaning wherever it occurs, which suits smooth surfaces~\cite{dimitroff2018volatility}. Averaging over cells would discard where on the surface a pattern lies; the two coordinate channels restore that information~\cite{liu2018intriguing}.
 
-\hint{Family A: its structure and the inductive bias it brings to a volatility surface.}
+\paragraph*{Set encoder.} The set encoder follows the Deep Sets construction~\cite{zaheer2017deep}. A small network $\phi$ is applied to every quote $(k, T, \sigma^{\text{market}})$ separately, the outputs are combined by their mean and their maximum over all quotes, and a second network $\rho$ maps this summary to the five outputs:
+\begin{equation}
+  f_w(\Sigma) = \rho\Bigl(\operatorname{mean}_{q \in \Sigma}\phi(q),\ \max_{q \in \Sigma}\phi(q)\Bigr).
+  \label{eq:fd-deepsets}
+\end{equation}
+The result does not depend on the order of the quotes and accepts any number of them, which suits end-of-day data whose strikes and maturities change from day to day; its cost grows linearly with the number of quotes. It is the only family whose input is exactly the set of points at which the market-data term, Equation~\eqref{eq:fd-loss-market}, is evaluated. If the market-data term helps one family more than the others, this is where a difference is expected.
 
-\subsection{Family B}
+\begin{figure}[htbp]
+  \centering
+  \tikzset{col/.style={minimum width=31mm, text width=29mm}}
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=3mm, baseline=(m1.north)]
+      \node[data, col] (m1) {grid, flattened\\176 numbers};
+      \node[net, col, below=of m1] (m2) {3 dense layers};
+      \node[data, col, below=of m2] (m3) {5 bounded\\parameters};
+      \draw[arr] (m1) -- (m2); \draw[arr] (m2) -- (m3);
+    \end{tikzpicture}
+    \caption{MLP}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=3mm, baseline=(c1.north)]
+      \node[data, col] (c1) {grid image\\$11\times8\times4$};
+      \node[net, col, below=of c1] (c2) {3 convolutional\\layers, $3\times3$};
+      \node[op, col, below=of c2] (c3) {average\\over cells};
+      \node[net, col, below=of c3] (c4) {dense head};
+      \node[data, col, below=of c4] (c5) {5 bounded\\parameters};
+      \draw[arr] (c1) -- (c2); \draw[arr] (c2) -- (c3); \draw[arr] (c3) -- (c4); \draw[arr] (c4) -- (c5);
+    \end{tikzpicture}
+    \caption{CNN}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=3mm, baseline=(s1.north)]
+      \node[data, col] (s1) {quotes $(k, T, \sigma)$,\\any number};
+      \node[net, col, below=of s1] (s2) {$\phi$ applied\\to each quote};
+      \node[op, col, below=of s2] (s3) {mean and max\\over quotes};
+      \node[net, col, below=of s3] (s4) {$\rho$};
+      \node[data, col, below=of s4] (s5) {5 bounded\\parameters};
+      \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4); \draw[arr] (s4) -- (s5);
+    \end{tikzpicture}
+    \caption{Set encoder}
+  \end{subfigure}
+  \caption{The three architecture families. All end in the same five bounded outputs and differ in the input they read and in what they assume about it. Grey: data; blue: learned layers; orange: fixed pooling.}
+  \label{fig:fd-architectures}
+\end{figure}
 
-\hint{Family B: its structure and the inductive bias it brings to a volatility surface.}
-
-\subsection{Family C}
-
-\hint{Family C: its structure and the inductive bias it brings to a volatility surface.}
-
-\subsection{Fairness between families}
-
-\hint{What is held equal between families, from decision record 2.2 (parameter count, compute or tuning budget), and what this comparison therefore claims and does not claim.}
-
-\hint{The sizes actually achieved, in Table~\ref{tab:fd-sizes}.}
+\paragraph*{Sizes and fairness.} The families are compared at equal numbers of trainable parameters, at three sizes four times apart (Table~\ref{tab:fd-sizes}). The smallest size is anchored on the only published size for a network on this kind of input: Horvath and co-authors use 6,808 parameters for the map from parameters to an $11 \times 8$ grid~\cite{horvath2021deep}. The largest stays small relative to the roughly 2,500 real training days available to the market-data term. At each size the families are within 3\% of one another. Matching parameter counts makes the comparison one of equal capacity and, with the same training budget and learning-rate search, of equal tuning effort. It does not equalise computation, of which the set encoder needs more on days with many quotes.
 
 \begin{table}[htbp]
   \centering
-  \caption{Size of each architecture}
+  \caption{Configurations and trainable parameters at the three sizes}
   \label{tab:fd-sizes}
-  \begin{tabular}{lcc}
+  \small
+  \begin{tabular}{llr@{\hspace{6mm}}lr@{\hspace{6mm}}lr}
     \toprule
-    Family & Trainable parameters & Training time per epoch \\
+    & \multicolumn{2}{l}{about 6.7k} & \multicolumn{2}{l}{about 25k (main)} & \multicolumn{2}{l}{about 100k} \\
+    Family & config. & params & config. & params & config. & params \\
     \midrule
-    A & -- & -- \\
-    B & -- & -- \\
-    C & -- & -- \\
+    MLP         & 28          & 6,725 & 75          & 25,055 & 185         & 102,495 \\
+    CNN         & 12-20-20/24 & 6,873 & 24-40-40/48 & 26,221 & 48-80-80/96 & 102,357 \\
+    Set encoder & 39          & 6,557 & 78          & 25,277 & 157         & 100,485 \\
     \bottomrule
   \end{tabular}
+  \par\smallskip\footnotesize MLP and set encoder: hidden width. CNN: channels of the three convolutional layers / width of the head.
 \end{table}
 
 % ===========================================================================
-\section{Classical baseline}
-\label{sec:fd-baseline}
-
-\hint{The classical calibrator from decision record 2.4, for example Levenberg--Marquardt with analytic gradients~\cite{cui2017full}: objective, starting point and stopping rule.}
-
-\hint{The tuning the baseline was allowed, and why more would have made the comparison unfair in the other direction.}
-
-% ===========================================================================
-\section{Measurement}
+\section{Baseline and measurement}
 \label{sec:fd-measurement}
 
-\hint{The primary metric from decision record 2.3, its formula (Equation~\ref{eq:fd-primary}), and why it is primary.}
+\paragraph*{Classical baseline.} The networks are compared with a classical calibration of every test surface. It minimises the same vega-normalised error as the market-data term, Equation~\eqref{eq:fd-loss-market}, with the Levenberg--Marquardt method and the analytic gradients of~\cite{cui2017full}, so that networks and baseline are judged against the same objective. It starts from \tbd{fixed starting point or previous day's solution} and stops by \tbd{rule}. % task 2.4
+It is the reference for both accuracy and speed.
 
-\plannedequation{eq:fd-primary}{primary metric}
+\paragraph*{Metrics.} Real surfaces carry no true parameters, so accuracy on market data is measured through prices, converted exactly to implied volatilities. The primary metric is the root mean squared difference, in volatility points, between the implied volatilities of the predicted parameters and the observed implied volatilities over all quotes of the test period. % task 2.3
+Unlike the training loss, it uses an exact inversion of Black's formula rather than the approximation of Equation~\eqref{eq:fd-vega}, because it is computed only once per evaluation and needs no gradient. The secondary metrics are the parameter error on held-out synthetic surfaces, where the truth is known; the day-to-day change of the predicted parameters, since a calibrator whose parameters jump between similar days is of little use; and the time needed to calibrate one surface.
 
-\hint{The secondary metrics: parameter error on synthetic data, implied-volatility error on market data, day-to-day parameter stability, and time per surface.}
-
-\hint{The data split from decision record 2.5: training, validation and test periods, why a random split would leak through near-identical consecutive days, and what counts as leakage.}
-
-\hint{Seeds and noise, from decision record 2.6: seeds per configuration, and the threshold that separates a real effect from run-to-run variation.}
+\paragraph*{Split and repetitions.} Consecutive trading days produce nearly identical surfaces, so a random split would place near-copies of test surfaces in the training data. The data are therefore split in time into training, validation and test periods \tbd{dates}, and no market surface from the validation or test period is used in training. % task 2.5
+Every configuration is trained with \tbd{five} random seeds, and a difference between configurations is reported as real only if it exceeds \tbd{threshold}. % task 2.6

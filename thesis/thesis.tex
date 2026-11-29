@@ -45,6 +45,18 @@
 % grey so any left over are easy to spot in the PDF.
 \usepackage[textsize=footnotesize]{todonotes}
 \newcommand{\hint}[1]{{\color{gray!75!black}\textit{#1}}\par}
+% \tbd{...}: a value or choice still to be fixed by a decision record; prints in red.
+\newcommand{\tbd}[1]{{\color{red!70!black}[#1]}}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit, calc, backgrounds}
+\tikzset{
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              minimum height=7mm, inner sep=3pt},
+  data/.style={box, fill=gray!10},
+  net/.style={box, fill=blue!8},
+  op/.style={box, fill=orange!12},
+  loss/.style={box, fill=red!8},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+}
 % \plannedequation{label}{what the equation states}: a numbered equation slot.
 % Replace the bracketed text with the formula and keep the label.
 \newcommand{\plannedequation}[2]{%
