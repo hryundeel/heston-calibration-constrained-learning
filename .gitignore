@@ -24,3 +24,7 @@ thesis/**/*.toc
 thesis/**/*.xdv
 thesis/*.pdf
 thesis/svg-inkscape/
+
+# Market data and run outputs (anchored, so src/hcl/data is never ignored)
+/data/
+/runs/
