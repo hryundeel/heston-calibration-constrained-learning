@@ -12,17 +12,21 @@ from typing import Any
 
 from hcl.config import RunConfig
 
+PREREGISTRATION_TAG = "phase-2"
+
 
 @dataclass(frozen=True)
 class GitState:
     commit: str
     branch: str
     clean: bool
+    preregistered: bool = False
 
     @property
     def reportable(self) -> bool:
-        """Only runs from a clean tree on main may feed the thesis (README)."""
-        return self.clean and self.branch == "main"
+        """Only runs from a clean tree on main, after the protocol is frozen, may feed the
+        thesis. The README forbids reportable runs before the phase-2 tag exists."""
+        return self.clean and self.branch == "main" and self.preregistered
 
 
 def git_state(repo: str | Path = ".") -> GitState:
@@ -37,6 +41,7 @@ def git_state(repo: str | Path = ".") -> GitState:
         commit=git("rev-parse", "HEAD"),
         branch=git("rev-parse", "--abbrev-ref", "HEAD"),
         clean=git("status", "--porcelain") == "",
+        preregistered=git("tag", "--list", PREREGISTRATION_TAG) == PREREGISTRATION_TAG,
     )
 
 

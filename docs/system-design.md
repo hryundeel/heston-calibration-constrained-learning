@@ -203,7 +203,7 @@ class RunRecord:
     checkpoint: str
 ```
 
-Before a run starts, `train` refuses to produce a reportable record unless the working tree is clean and `HEAD` is on `main`. Otherwise it marks the record `exploratory`, matching the README rule that only runs from `main` are reportable.
+Before a run starts, the record is marked reportable only if the working tree is clean, `HEAD` is on `main` and the `phase-2` tag exists. Otherwise it marks the record `exploratory`, matching the README rules on reportable results and on runs before the protocol is frozen.
 
 ## 6. Where the Phase 5 tests attach
 
