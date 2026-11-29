@@ -45,6 +45,10 @@
 % grey so any left over are easy to spot in the PDF.
 \usepackage[textsize=footnotesize]{todonotes}
 \newcommand{\hint}[1]{{\color{gray!75!black}\textit{#1}}\par}
+% \plannedequation{label}{what the equation states}: a numbered equation slot.
+% Replace the bracketed text with the formula and keep the label.
+\newcommand{\plannedequation}[2]{%
+  \begin{equation}\text{\color{gray!75!black}\itshape [#2]}\label{#1}\end{equation}}
 % \plannedfigure{label}{short title}{what it shows and where it comes from}
 \newcommand{\plannedfigure}[3]{%
   \begin{figure}[htbp]
@@ -101,7 +105,6 @@
 %\listoftables
 
 \include{introduction}
-\include{background}
 \include{foundations}
 \include{experiment}
 \include{conclusions}

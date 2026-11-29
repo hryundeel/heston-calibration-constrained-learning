@@ -1,90 +1,184 @@
-% Chapter: Foundations (README task 4.5, assembled from decision records 2.1-2.6 and 4.1-4.4).
-% Every formula used in the experiment is fixed here.
-% Each \hint{...} marks a paragraph: delete it and write the paragraph in its place.
+% Chapter: Foundations (README task 4.5, from decision records 2.1-2.6 and 4.1-4.4).
+% Every formula the experiment uses is fixed here.
+% Every \hint{...} is exactly one paragraph; every \plannedequation is one formula.
+% Suggested length: 10-14 pages.
 
 \chapter{Foundations}
 \label{cha:foundations}
 
-\hint{Opening paragraph: this chapter fixes every formula and every choice the experiment depends on, in the order the computation runs: market data to surfaces, parameters to prices, the network, the objectives, the baseline, and the measurements. Each choice points to the decision record that justifies it.}
+\hint{Roadmap: this chapter fixes every formula and choice the experiment depends on, in the order the computation runs (Figure~\ref{fig:fd-pipeline}). Each choice points to the decision record that justifies it.}
 
-\plannedfigure{fig:fd-pipeline}{The computation from data to metrics}{Block diagram: market quotes $\to$ forward and discount $\to$ implied-volatility surface; Heston parameter prior $\to$ synthetic surfaces; network $\to$ predicted parameters $\to$ pricer $\to$ model surface; objectives; evaluation. Label each block with the section that specifies it.}
+\plannedfigure{fig:fd-pipeline}{The computation from data to metrics}{Block diagram: market quotes $\to$ forward and discount $\to$ surface; parameter prior $\to$ synthetic surfaces; network $\to$ parameters $\to$ pricer $\to$ model surface; objectives; evaluation. Label each block with its section.}
 
-% ---------------------------------------------------------------------------
+% ===========================================================================
 \section{Pricing under the Heston model}
 \label{sec:fd-pricing}
 
 \subsection{Characteristic function}
 
-\hint{Give the characteristic function of the log-price in the numerically stable form~\cite{albrecher2007little}, in the notation of Table~\ref{tab:bg-heston-params}. State the branch-cut problem it avoids in one sentence.}
+\hint{Introduce the characteristic function of the log-price under Heston, in the numerically stable form~\cite{albrecher2007little}, in the notation of Table~\ref{tab:bg-heston-params}.}
+
+\plannedequation{eq:fd-cf}{characteristic function $\varphi(u;T)$}
+
+\plannedequation{eq:fd-cf-d}{auxiliary quantity $d(u)$}
+
+\plannedequation{eq:fd-cf-g}{auxiliary quantity $g(u)$ in the stable form}
+
+\hint{Why this form: the other form crosses the branch cut of the complex logarithm at long maturities and gives wrong prices without any warning~\cite{albrecher2007little}.}
 
 \subsection{The pricing method}
 \label{sec:fd-cos}
 
-\hint{Specify the method chosen in decision record 4.1, expected to be COS~\cite{fang2008novel}: the cosine expansion, the truncation range, the number of terms, and the call and put formulas. State the accuracy target and how it was verified (point to the tests in Section~\ref{sec:ex-correctness}).}
+\hint{The method chosen in decision record 4.1 and why, for example COS~\cite{fang2008novel}: it converges exponentially and prices many strikes at once.}
+
+\plannedequation{eq:fd-cos}{COS price as a sum over $k$ of characteristic-function terms times payoff coefficients}
+
+\plannedequation{eq:fd-cos-range}{truncation range $[a,b]$ from the cumulants}
+
+\hint{The numerical settings: number of terms, truncation width, and the accuracy target, with how it was verified (Section~\ref{sec:ex-correctness}).}
 
 \subsection{Implied volatility}
 
-\hint{How model prices become implied volatilities: Black-76 on the forward, and the inversion method. Say why the comparison is made in implied-volatility space or in price space, as fixed in decision record 4.3.}
+\hint{How model prices become implied volatilities: Black's formula on the forward (Equation~\ref{eq:bg-black}) and the inversion method used.}
+
+\hint{The space in which model and market are compared, implied volatility or price, as fixed in decision record 4.3, and what that choice does to the weight of each quote.}
 
 \subsection{Derivatives with respect to the parameters}
 \label{sec:fd-gradients}
 
-\hint{How gradients of prices with respect to the five parameters are obtained: analytically~\cite{cui2017full} or by automatic differentiation through the pricer. Give the structure of the derivative and the check against finite differences.}
+\hint{How the gradient of a price with respect to the five parameters is obtained: by differentiating under the integral sign~\cite{cui2017full} or by automatic differentiation through the pricer.}
+
+\plannedequation{eq:fd-grad}{derivative of the price as a sum of derivatives of $\varphi$}
+
+\hint{How the gradients were checked: against finite differences, with the tolerance used (Section~\ref{sec:ex-correctness}).}
 
 \subsection{Cost inside training}
 
-\hint{From decision record 4.2: the cost of pricing one surface with its gradient, measured on your hardware, and what it implies for batch size and training time. Give the numbers in a small table.}
+\hint{The cost of pricing one surface with its gradient on your hardware, from decision record 4.2 (Table~\ref{tab:fd-cost}), and what it implies for batch size and training time.}
 
-% ---------------------------------------------------------------------------
+\begin{table}[htbp]
+  \centering
+  \caption{Cost of the pricer inside training}
+  \label{tab:fd-cost}
+  \begin{tabular}{lcc}
+    \toprule
+    Operation & Time per surface & Time per batch \\
+    \midrule
+    Price only            & -- & -- \\
+    Price and gradient    & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ===========================================================================
 \section{Market surfaces}
 \label{sec:fd-market}
 
-\hint{From the market quotes to the surface the network sees. Per date and expiry: the forward and discount factor implied by put--call parity, Black-76 implied volatilities from mid prices, out-of-the-money selection relative to the forward, and moneyness as $\ln(K/F)$. Keep the cleaning filters for Chapter~\ref{cha:experiment}; here give the formulas.}
+\hint{Forward and discount factor: for each date and expiry, both follow from a regression of call minus put prices on the strike, using put--call parity (Equation~\ref{eq:bg-parity}). This removes the need for a separate dividend yield.}
 
-\hint{The surface representation: a fixed grid of moneyness and maturity, or the raw set of quotes, with a mask for missing points. Say how missing points enter the loss, and why the representation is the same for every architecture.}
+\plannedequation{eq:fd-forward}{regression $C_i - P_i = D\,(F - K_i)$ solved for $D$ and $F$}
 
-% ---------------------------------------------------------------------------
+\hint{Implied volatilities: computed from mid prices with Black's formula on that forward, using out-of-the-money options relative to the forward, with moneyness as $\ln(K/F)$.}
+
+\hint{The surface representation given to the network: a fixed grid of moneyness and maturity, or the set of observed quotes, with a mask for missing points. It is the same for every architecture.}
+
+\hint{How missing points are treated: masked out of the loss, never filled with interpolated values the network could learn to fit.}
+
+% ===========================================================================
 \section{Calibration as a learning problem}
 \label{sec:fd-learning}
 
-\hint{Define the network as a map from a surface to the five parameters. Give the parameter space: bounds, how outputs are mapped into them (for example a scaled sigmoid), and whether the Feller condition is imposed.}
+\hint{The network as a map from a surface to the five parameters (Equation~\ref{eq:fd-network}).}
 
-\hint{The synthetic training data: the prior over parameters, how surfaces are generated, whether noise is added, and the dataset size. Point to decision record 1.3 for why synthetic data is used at all.}
+\plannedequation{eq:fd-network}{$\hat\theta = f_w(\Sigma)$ with $\Sigma$ the surface and $w$ the weights}
 
-% ---------------------------------------------------------------------------
+\hint{The parameter space: the bounds on each parameter, how network outputs are mapped into them, and whether the Feller condition is imposed.}
+
+\plannedequation{eq:fd-bounds}{output mapping into the bounds, for example a scaled sigmoid}
+
+\hint{The synthetic training data: the prior over parameters, how surfaces are generated from it, whether noise is added, and the dataset size. Decision record 1.3 gives the reasons for using synthetic data.}
+
+% ===========================================================================
 \section{The two training objectives}
 \label{sec:fd-objectives}
 
-\hint{The parameter loss on synthetic data: the formula, the scaling of the five parameters so that none dominates, and why.}
+\hint{The parameter loss on synthetic surfaces (Equation~\ref{eq:fd-loss-param}), and the scaling that keeps any one parameter from dominating.}
 
-\hint{The market-data term on unlabelled market surfaces: price the predicted parameters, compare with the observed surface over the observed points only, and give the formula with its weights. This is the objective-based learning of~\cite{amos2023tutorial}.}
+\plannedequation{eq:fd-loss-param}{parameter loss $\mathcal{L}_{\text{param}}$ over scaled parameters}
 
-\hint{The combined objective and its weight, as fixed in decision record 4.4. State that both variants are settings of one training procedure, so they cannot differ in anything else (system design 3.1), and describe the sensitivity analysis that tests the weight (run in Section~\ref{sec:ex-sensitivity}).}
+\hint{The market-data term on unlabelled market surfaces (Equation~\ref{eq:fd-loss-market}): price the predicted parameters and compare with the observed points only. This is objective-based learning in the sense of~\cite{amos2023tutorial}.}
 
-\plannedfigure{fig:fd-objectives}{The two objectives as one training procedure}{Diagram: a batch of synthetic surfaces with labels and a batch of market surfaces without labels pass through the same network; the parameter loss uses the labels, the market-data term goes through the pricer; a single switch or weight turns the second term on.}
+\plannedequation{eq:fd-loss-market}{market-data term $\mathcal{L}_{\text{market}}$ over observed points with weights}
 
-% ---------------------------------------------------------------------------
+\hint{The combined objective and its weight, as fixed in decision record 4.4 (Equation~\ref{eq:fd-loss-total}).}
+
+\plannedequation{eq:fd-loss-total}{$\mathcal{L} = \mathcal{L}_{\text{param}} + \lambda\,\mathcal{L}_{\text{market}}$}
+
+\hint{Both variants are one training procedure with $\lambda = 0$ or $\lambda > 0$, so they cannot differ in anything else (Figure~\ref{fig:fd-objectives}).}
+
+\plannedfigure{fig:fd-objectives}{The two objectives as one training procedure}{Diagram: a labelled synthetic batch and an unlabelled market batch pass through the same network; the parameter loss uses labels, the market-data term goes through the pricer; $\lambda$ switches the second term on.}
+
+\hint{The sensitivity analysis of $\lambda$ designed in decision record 4.4: the range of values and what result would show that the conclusion depends on the choice (run in Section~\ref{sec:ex-sensitivity}).}
+
+% ===========================================================================
 \section{Architectures}
 \label{sec:fd-architectures}
 
-\hint{The three architecture families chosen in decision record 2.1, one paragraph each: the inductive bias each brings and why it suits a volatility surface.}
+\hint{Introduce the three families chosen in decision record 2.1 and what they have in common: same input, same output head, same training procedure (Figure~\ref{fig:fd-architectures}).}
 
-\plannedfigure{fig:fd-architectures}{The three architecture families}{One schematic per family, drawn the same way so differences are visible: input representation, main layers, output head.}
+\plannedfigure{fig:fd-architectures}{The three architecture families}{One schematic per family, drawn the same way: input representation, main layers, output head.}
 
-\hint{Fairness between families, from decision record 2.2: what is held equal (parameter count, compute or tuning budget), what that comparison does and does not claim, and the parameter counts actually achieved, in a table.}
+\subsection{Family A}
 
-% ---------------------------------------------------------------------------
+\hint{Family A: its structure and the inductive bias it brings to a volatility surface.}
+
+\subsection{Family B}
+
+\hint{Family B: its structure and the inductive bias it brings to a volatility surface.}
+
+\subsection{Family C}
+
+\hint{Family C: its structure and the inductive bias it brings to a volatility surface.}
+
+\subsection{Fairness between families}
+
+\hint{What is held equal between families, from decision record 2.2 (parameter count, compute or tuning budget), and what this comparison therefore claims and does not claim.}
+
+\hint{The sizes actually achieved, in Table~\ref{tab:fd-sizes}.}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Size of each architecture}
+  \label{tab:fd-sizes}
+  \begin{tabular}{lcc}
+    \toprule
+    Family & Trainable parameters & Training time per epoch \\
+    \midrule
+    A & -- & -- \\
+    B & -- & -- \\
+    C & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ===========================================================================
 \section{Classical baseline}
 \label{sec:fd-baseline}
 
-\hint{The classical calibrator from decision record 2.4, for example Levenberg--Marquardt with analytic gradients~\cite{cui2017full}: objective, starting point, stopping rule, and the tuning it was allowed before the comparison stopped being fair.}
+\hint{The classical calibrator from decision record 2.4, for example Levenberg--Marquardt with analytic gradients~\cite{cui2017full}: objective, starting point and stopping rule.}
 
-% ---------------------------------------------------------------------------
+\hint{The tuning the baseline was allowed, and why more would have made the comparison unfair in the other direction.}
+
+% ===========================================================================
 \section{Measurement}
 \label{sec:fd-measurement}
 
-\hint{The metrics from decision record 2.3, with the primary metric named first: its formula, and why it is primary. Then the secondary metrics: parameter error on synthetic data, implied-volatility error on market data, speed.}
+\hint{The primary metric from decision record 2.3, its formula (Equation~\ref{eq:fd-primary}), and why it is primary.}
 
-\hint{The data split from decision record 2.5: training, validation and test periods, why a random split would leak, and what counts as leakage.}
+\plannedequation{eq:fd-primary}{primary metric}
 
-\hint{Seeds and noise, from decision record 2.6: how many seeds per configuration, and the threshold that separates a real effect from run-to-run variation.}
+\hint{The secondary metrics: parameter error on synthetic data, implied-volatility error on market data, day-to-day parameter stability, and time per surface.}
+
+\hint{The data split from decision record 2.5: training, validation and test periods, why a random split would leak through near-identical consecutive days, and what counts as leakage.}
+
+\hint{Seeds and noise, from decision record 2.6: seeds per configuration, and the threshold that separates a real effect from run-to-run variation.}
