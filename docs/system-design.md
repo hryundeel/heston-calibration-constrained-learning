@@ -115,18 +115,25 @@ The pricer runs in `float64`, and networks run in `float32`. The cast happens on
 
 ```python
 @dataclass(frozen=True)
-class QuoteSet:              # one surface; tensors of shape (Q,)
-    k: Tensor; T: Tensor; iv: Tensor; price: Tensor; vega: Tensor
-    F: Tensor; D: Tensor; is_call: Tensor
-    date: date | None        # None for synthetic surfaces
-    params: HestonParams | None   # true parameters, synthetic only
+class QuoteSet:  # one surface; tensors of shape (Q,)
+    k: Tensor
+    T: Tensor
+    iv: Tensor
+    price: Tensor
+    vega: Tensor
+    F: Tensor
+    D: Tensor
+    is_call: Tensor
+    date: date | None  # None for synthetic surfaces
+    params: HestonParams | None  # true parameters, synthetic only
+
 
 @dataclass(frozen=True)
 class SurfaceBatch:
-    grid: Tensor             # (B, 4, 11, 8): iv, missing flag, k, T   (MLP and CNN)
-    quotes: Tensor           # (B, Qmax, 3): k, T, iv, zero-padded   (set encoder)
-    quote_mask: Tensor       # (B, Qmax), True where a quote is real
-    loss_quotes: QuoteSet    # the subsample the market-data term is evaluated on
+    grid: Tensor  # (B, 4, 11, 8): iv, missing flag, k, T   (MLP and CNN)
+    quotes: Tensor  # (B, Qmax, 3): k, T, iv, zero-padded   (set encoder)
+    quote_mask: Tensor  # (B, Qmax), True where a quote is real
+    loss_quotes: QuoteSet  # the subsample the market-data term is evaluated on
     params: HestonParams | None
 ```
 
@@ -171,17 +178,29 @@ def evaluate(predict: Callable[[QuoteSet], HestonParams], test: list[QuoteSet]) 
 ```python
 @dataclass(frozen=True)
 class RunConfig:
-    family: str; size: str; lam: float; seed: int
-    steps: int; batch_size: int; lr: float
-    quotes_per_surface: int; vega_floor: float
-    periods: Periods          # train / val / test date ranges
-    prior: PriorConfig        # parameter bounds and distribution
+    family: str
+    size: str
+    lam: float
+    seed: int
+    steps: int
+    batch_size: int
+    lr: float
+    quotes_per_surface: int
+    vega_floor: float
+    periods: Periods  # train / val / test date ranges
+    prior: PriorConfig  # parameter bounds and distribution
+
 
 @dataclass(frozen=True)
 class RunRecord:
-    run_id: str; commit: str; clean_tree: bool
-    config: RunConfig; started: datetime; finished: datetime
-    metrics: dict[str, float]; checkpoint: str
+    run_id: str
+    commit: str
+    clean_tree: bool
+    config: RunConfig
+    started: datetime
+    finished: datetime
+    metrics: dict[str, float]
+    checkpoint: str
 ```
 
 Before a run starts, `train` refuses to produce a reportable record unless the working tree is clean and `HEAD` is on `main`. Otherwise it marks the record `exploratory`, matching the README rule that only runs from `main` are reportable.
