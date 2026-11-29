@@ -145,7 +145,7 @@ Each of 4.1–4.4 ends in a decision record. Task 4.5 turns them into Chapter 2.
 
 | ID | Deliverable | Type | Status |
 |---|---|---|---|
-| 5.1 | Catalogue of what could be silently wrong yet still look plausible (`docs/failure-catalogue.md`) | `docs` | ⬜ |
+| 5.1 | Catalogue of what could be silently wrong yet still look plausible (`docs/failure-catalogue.md`) | `docs` | ✅ |
 | 5.2 | Correctness tests for the pricer and its derivatives | `test` | ⬜ |
 | 5.3 | Round-trip test: parameters → surface → recalibration → parameters recovered | `test` | ⬜ |
 | 5.4 | Test proving the data split is clean | `test` | ✅ |
