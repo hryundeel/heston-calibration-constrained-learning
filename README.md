@@ -108,7 +108,7 @@ Each of 2.1–2.6 ends in a decision record. Task 2.7 assembles them into the pr
 | ID | Deliverable | Type | Status |
 |---|---|---|---|
 | 3.1 | Module boundaries, with the two objectives as settings of one procedure rather than two programs (`docs/system-design.md`) | `docs` | ✅ |
-| 3.2 | Shared interface across architectures | `feat` | ⬜ |
+| 3.2 | Shared interface across architectures | `feat` | ✅ |
 | 3.3 | Logging scheme that makes every reported number traceable to its run | `feat` | ⬜ |
 | 3.4 | Skeleton pipeline running end to end on placeholders | `feat` | ⬜ |
 
