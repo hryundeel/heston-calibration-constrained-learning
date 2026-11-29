@@ -2,8 +2,8 @@
 
     uv run python -m hcl.train --config experiments/skeleton.toml --lam 0 --lam 0.5
 
-In the skeleton (task 3.4) the pricer and the market data are placeholders; tasks 6.1-6.3
-replace them without changing this entry point.
+The pricer is the COS pricer (task 6.1). The market data are still placeholders until the
+training procedure reads the cleaned data (task 6.6).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from hcl.config import load_config
 from hcl.data.placeholder import placeholder_market
 from hcl.data.synthetic import synthetic_surfaces
 from hcl.evaluation import evaluate, network_predictor
-from hcl.pricing import placeholder
+from hcl.pricing import cos
 from hcl.runs import RunStore, new_record
 from hcl.training import train
 
@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> list[str]:
 
     base = load_config(args.config)
     store = RunStore(args.runs_dir)
-    pricer = placeholder.price
+    pricer = cos.price
     data_generator = torch.Generator().manual_seed(base.seed)
     market = placeholder_market(
         base.periods, args.days_per_period, base.prior, pricer, data_generator

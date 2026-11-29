@@ -1,6 +1,6 @@
 # 0011. Price with the COS method to within 0.01 volatility points
 
-- **Status:** Accepted
+- **Status:** Superseded by [0014](0014-cos-truncation.md) (truncation rule only)
 - **Date:** 2026-11-29
 - **Task:** 4.1
 

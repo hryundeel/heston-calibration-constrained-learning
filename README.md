@@ -159,7 +159,7 @@ Components are listed in dependency order, and each one is validated before the 
 
 | ID | Deliverable | Type | Status |
 |---|---|---|---|
-| 6.1 | Heston pricer with derivatives (passes 5.2) | `feat` | ⬜ |
+| 6.1 | Heston pricer with derivatives (passes 5.2) | `feat` | ✅ |
 | 6.2 | Synthetic training-data generator | `feat` | ⬜ |
 | 6.3 | Market-data pipeline with temporal split (passes 5.4) | `feat` | ✅ |
 | 6.4 | Classical calibration baseline (passes 5.3) | `feat` | ⬜ |

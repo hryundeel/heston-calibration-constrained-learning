@@ -38,7 +38,7 @@ def quantlib_price(F, D, days, K, is_call, v0, kappa, theta, sigma, rho):
     process = ql.HestonProcess(
         curve, curve, ql.QuoteHandle(ql.SimpleQuote(F)), v0, kappa, theta, sigma, rho
     )
-    engine = ql.AnalyticHestonEngine(ql.HestonModel(process), 1e-12, 100_000)
+    engine = ql.AnalyticHestonEngine(ql.HestonModel(process), 1e-10, 1_000_000)
     kind = ql.Option.Call if is_call else ql.Option.Put
     option = ql.EuropeanOption(ql.PlainVanillaPayoff(kind, K), ql.EuropeanExercise(today + days))
     option.setPricingEngine(engine)
@@ -117,9 +117,10 @@ def test_put_call_parity_holds():
 
 
 def test_reduces_to_black_without_volatility_of_variance():
-    """With v0 = theta and almost no vol of variance, variance stays at theta: Black's price."""
+    """With v0 = theta, no correlation and almost no vol of variance, variance stays at theta:
+    Black's price. (With correlation, the departure from Black is first order in sigma.)"""
     k, _, T, F, D, is_call = quote_grid()
-    p = single([0.04, 2.0, 0.04, 1e-3, -0.5])
+    p = single([0.04, 2.0, 0.04, 1e-3, 0.0])
     heston = cos.price(p, k[None], T[None], F[None], D[None], is_call[None])[0]
     black = black_price(k, T, F, D, torch.full_like(k, 0.2), is_call)
     assert torch.allclose(heston, black, rtol=1e-4, atol=1e-4)
