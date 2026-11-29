@@ -1,23 +1,9 @@
-"""Task 5.4: the temporal split is clean (decision record 0006).
-
-Written before the split exists. Until hcl.data.split lands in task 6.3, every test here
-is expected to fail.
-"""
+"""Task 5.4: the temporal split is clean (decision record 0006)."""
 
 from datetime import date, timedelta
 
-import pytest
-
 from hcl.config import Periods
-
-try:
-    from hcl.data.split import split_dates
-except ImportError:
-    split_dates = None
-
-pytestmark = pytest.mark.xfail(
-    split_dates is None, reason="hcl.data.split lands in task 6.3", raises=TypeError, strict=True
-)
+from hcl.data.split import split_dates
 
 DECIDED = dict(
     train=("2010-01-04", "2018-12-31"),
