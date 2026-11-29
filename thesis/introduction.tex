@@ -51,8 +51,8 @@ Figure~\ref{fig:intro-grid} shows the experimental design. Every architecture is
                       head/.style={align=center, font=\footnotesize\bfseries}]
     \foreach \name [count=\r] in {MLP, CNN, Set encoder} {
       \node[head, anchor=east] at (-0.2, -\r*1.0) {\name};
-      \node[cell] at (2.2, -\r*1.0) {3 sizes $\times$ \tbd{5} seeds};
-      \node[cell] at (6.3, -\r*1.0) {3 sizes $\times$ \tbd{5} seeds};
+      \node[cell] at (2.2, -\r*1.0) {3 sizes $\times$ 5 seeds};
+      \node[cell] at (6.3, -\r*1.0) {3 sizes $\times$ 5 seeds};
     }
     \node[head] at (2.2, 0.0) {$\lambda = 0$\\parameter loss only};
     \node[head] at (6.3, 0.0) {$\lambda > 0$\\with the market-data term};
