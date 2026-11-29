@@ -21,8 +21,11 @@ class Periods:
     train: tuple[str, str]
     val: tuple[str, str]
     test: tuple[str, str]
+    gap_trading_days: int = 21  # dropped from the end of train and of val
 
     def __post_init__(self) -> None:
+        if self.gap_trading_days < 0:
+            raise ValueError("gap_trading_days must be non-negative")
         ranges = [self.train, self.val, self.test]
         parsed = [(date.fromisoformat(a), date.fromisoformat(b)) for a, b in ranges]
         if any(a > b for a, b in parsed):
@@ -81,7 +84,9 @@ class RunConfig:
         prior = data.pop("prior", {})
         return cls(
             **data,
-            periods=Periods(**{k: tuple(v) for k, v in periods.items()}),
+            periods=Periods(
+                **{k: tuple(v) if isinstance(v, list) else v for k, v in periods.items()}
+            ),
             prior=PriorConfig(
                 **{k: tuple(v) if isinstance(v, list) else v for k, v in prior.items()}
             ),

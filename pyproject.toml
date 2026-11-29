@@ -5,7 +5,10 @@ description = "Neural calibration of the Heston model: does the training objecti
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "exchange-calendars>=4.5",
     "numpy>=2.0",
+    "pandas>=2.2",
+    "pyarrow>=17",
     "torch>=2.6",
 ]
 
